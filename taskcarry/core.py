@@ -403,7 +403,10 @@ class Core:
         workspace_inputs = [content(workspace) for workspace in current['workspaces']
                             if workspace.get('name') in referenced_workspaces
                             or workspace.get('path') in referenced_workspaces]
+        from .experience_storage import legacy_pointer
+        experience_pointer = legacy_pointer(self)
         input_fingerprint = fingerprint({'project': str(self.root), 'items': inputs,
+                                         'conditional_experience': experience_pointer,
                                          'tasks': active_tasks, 'workspaces': workspace_inputs,
                                          'stage_dependencies': dependencies,
                                          'run_dependencies': {
@@ -431,6 +434,7 @@ class Core:
         counts.update(retained_tasks=len(current['retained_task_state']),
                       covered_stages=len(current['covered_pending_stages']))
         return {'source': self.source(), 'items': page, 'counts': counts, 'total': len(items), 'returned': len(page),
+                'conditional_experience': experience_pointer,
                 'offset': offset, 'truncated': len(items) - end, 'next_cursor': next_cursor,
                 'fingerprint': input_fingerprint,
                 'storage': records['_storage'],

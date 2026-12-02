@@ -19,10 +19,32 @@ from taskcarry import __version__
 
 ROOT_FILES = {"README.md", "README.zh-CN.md", "README.zh-TW.md", "START_HERE.md", "LICENSE", "LICENSE_SCOPE.md", "SECURITY.md", "CONTRIBUTING.md", "pyproject.toml", "setup.py", ".gitignore", ".gitattributes", "AGENTS.md"}
 DIRECTORIES = {"taskcarry", "skills", "docs", "templates", "examples", "tests", "scripts", ".github"}
+HTTPS_MODULES = {"taskcarry_https/" + name + ".py" for name in
+                 ("__init__", "consent", "reader", "review", "server", "team", "team_host", "web_host")}
 EXTENSIONS = {".py", ".md", ".json", ".toml", ".html", ".css", ".js", ".yaml", ".yml", ".txt", ".svg", ".csv"}
-# This illustrative redraw was visually reviewed; original project screenshots
-# are not allowed. A changed or additional binary must be reviewed explicitly.
+# Reviewed artwork and the official board icon are pinned to their original bytes.
 REVIEWED_BINARY_ASSETS = {
+    "docs/assets/local-board-brief.zh-CN.png": "5684236179fef1e84a08afc89f9f048156257a433caffd0409ad70da9893c202",
+    "docs/assets/local-board-brief.en.png": "60f4968aebb7c16168e2624250e43aeb3e10eeae8c2c259bd351067bf05e3a41",
+    "docs/assets/hero-architecture-overview.en.jpg": "d629768fee5762266eb4ada8a1124ae8c299c37d29b7c6f5f2a8a976f7d70287",
+    "docs/assets/hero-architecture-overview.zh-CN.jpg": "ce2f59ea1602e0ea68db255429c64c92eb1856147e5fd91083950547f4aad7d4",
+    "docs/assets/local-board-feishu-setup.en.png": "1579ca02aa210af482be241c2483fe1749a2260b678992a9e221311332fa5f36",
+    "docs/assets/local-board-feishu-setup.zh-CN.png": "3cd5a9b3d33f4ea6780120ae429432be177c99a53ddc0bc639928fb5a3a3be6e",
+    "docs/assets/story-continuity-cross-machine.en.jpg": "e6268e0096ef3669b6a69b174d30ceeef16cfe5092465bab9a4a7d1dded7c184",
+    "docs/assets/story-continuity-cross-machine.zh-CN.jpg": "d4e8196b7ccbc694e1495f71fbeab77dccb4a073e22dfa20a8896a1c999b4f94",
+    "docs/assets/story-dual-track.en.jpg": "7f0cb50ec5a2f0a83aad647ac0a2e92c3e58a367d9626f2e6ad830b63399e73c",
+    "docs/assets/story-dual-track.zh-CN.jpg": "274c018d9aecf56fd1de7e359e51c1bed6b54eb7bf7ee0ed15ab6324f7484111",
+    "docs/assets/story-experience.en.jpg": "f384d88657cf79c9b8ed3745bc68e8cffc71e2b0ada7208b68f93a036261697a",
+    "docs/assets/story-experience.zh-CN.jpg": "af9b3def4f45256faa62313425f06a49847c7434f982bb78249893e71f1a11a9",
+    "taskcarry/board_assets/taskcarry-icon.ico": "f2ed9972a1950efe84dda96a66aad3509ccd56d400bfd510804d8bfa51288dd8",
+    "docs/assets/local-board-overview.en.png": "b00447aadee32b378990f587ca8bc60555a19f53002adbc85140ba5d18ac6483",
+    "docs/assets/local-board-overview.zh-CN.png": "90e59adfe6a4dd7b145fe5195529a3bbbd3302b986bdcdca52a60b04ff90e445",
+    "docs/assets/local-board-tasks.en.png": "4ee59794b88667ee7a210535bc0180f5c67338e12e71580e5f457c2cb618a9f5",
+    "docs/assets/local-board-tasks.zh-CN.png": "c615c83e62e2f84cadf458761d06a7f9da548209f6113f15e08c3f3c71daf6b5",
+    "docs/assets/local-board-submissions.en.png": "cad105d6e674c6f67ef4172ea5b001fb4abc12abe2f18bd8246ceab61f645689",
+    "docs/assets/local-board-submissions.zh-CN.png": "225d2241e7c449cb311083dabb97aef37750978f671034483a02ee9d7d491fa0",
+    "docs/assets/local-board-submissions-mobile.en.png": "da8db12e6340d7c9567e73f4be2d154aab84fb03afbefa9340184629cc51fdc5",
+    "docs/assets/local-board-submissions-mobile.zh-CN.png": "ce5d2b1735132f5bc889679630dce04d87c2d3a13125ef6de26af2403118e14f",
     "docs/assets/workspace-sidebar-example.png": "dfc75af11cf1a2950f16479b70e95346b97fb0a06f73fc0fbdfca6dbacfaee22",
     "docs/assets/project-manager.en.png": "eef6e89cd73e985012b67e75d9ee7451e1c09f4211a57e49dd7d4a070be48759",
     "docs/assets/project-manager.zh-CN.png": "f245b75c2a79bc5012bccb49f85de3db6e88adb5ba618b0ab7868dec1c2b2a40",
@@ -33,10 +55,12 @@ REVIEWED_BINARY_ASSETS = {
     "docs/assets/social-preview.png": "eef6e89cd73e985012b67e75d9ee7451e1c09f4211a57e49dd7d4a070be48759",
     "docs/assets/social-preview.jpg": "926af9f46b6598aa82cb1335aa3d94d876a9e1f32a0c2febe19900dbe1770f0a",
 }
-EXCLUDED = {"__pycache__", ".taskcarry", ".taskcarry-onboarding", ".venv", ".git", "node_modules", "dist", "build", "local"}
+EXCLUDED = {"__pycache__", ".taskcarry", ".taskcarry-onboarding", ".taskcarry-endpoint", ".venv", ".git", "node_modules", "dist", "build", "local"}
 SKILLS = {"taskcarry-project-setup", "taskcarry-task-delivery", "taskcarry-governance-reconcile", "taskcarry-experience-recovery"}
 FIRST_USE_TEMPLATE = "templates/first-use/START_HERE.md"
 SKILL_REFERENCES = {"taskcarry-project-setup/references/onboarding.md",
+                    "taskcarry-task-delivery/references/worker-channel.md",
+                    "taskcarry-task-delivery/references/conditional-experience.md",
                     "taskcarry-governance-reconcile/references/daily-governance.md"}
 REQUIRED = {"docs/VALIDATION.md", "docs/VALIDATION_RESULTS.json", "README.md", "README.zh-CN.md", "README.zh-TW.md", "LICENSE", "LICENSE_SCOPE.md", "pyproject.toml", "setup.py"}
 # Deliberately invalid path in a public traversal-rejection test fixture.
@@ -52,6 +76,15 @@ SYNTHETIC_EXAMPLE_FILES = {
 REQUIRED.update({f"docs/{language}/manual-setup.md" for language in ("en", "zh-CN", "zh-TW")})
 REQUIRED.update({f"docs/{language}/updating.md" for language in ("en", "zh-CN", "zh-TW")})
 REQUIRED.update({"skills/" + name for name in SKILL_REFERENCES})
+REQUIRED.update({f"docs/{language}/conditional-experience.md" for language in ("en", "zh-CN", "zh-TW")})
+REQUIRED.update({'examples/conditional-experience/README.md', 'examples/conditional-experience/replay.py'})
+REQUIRED.update({"examples/feishu_notifications/" + name + ".py" for name in
+                 ("display", "project_watch", "review_sets", "sender", "subscription", "windows_agent", "windows_secret")})
+REQUIRED.update({"taskcarry/board.py", "taskcarry/board_data.py", "examples/local_board/drone_demo.py"})
+REQUIRED.update({"taskcarry/board_assets/" + filename for filename in
+                 ("index.html", "board.css", "browse.js", "board.js", "taskcarry-mark.svg", "taskcarry-icon.ico")})
+REQUIRED.update({f"docs/{language}/local-board.md" for language in ("en", "zh-CN", "zh-TW")})
+REQUIRED.update(name for name in REVIEWED_BINARY_ASSETS if name.startswith("docs/assets/local-board-"))
 # The documented fresh-install example must be runnable from the archive.
 REQUIRED.update({"examples/quality_forms/fixture/requirements.md",
                  "examples/quality_forms/fixture/forms/inspection.csv",
@@ -174,13 +207,17 @@ SIMULATION_FILES = {"examples/vision-drone-governance/simulation/" + name for na
     "verify-software.mjs",
 )}
 REQUIRED.update(SIMULATION_FILES)
+REQUIRED.update(HTTPS_MODULES)
+REQUIRED.add("tests/https_consent_browser.mjs")
+REQUIRED.update({"taskcarry/member_join.py", "taskcarry/member_routing.py", "taskcarry/workbuddy_setup.py",
+                 "taskcarry/workbuddy_capture.py", "taskcarry/remote_capture.py"})
 # Explicit exceptions for these portable verifiers and their local-output ignore file.
 # Do not enable executable-module suffixes or nested dotfiles repository-wide.
 REVIEWED_EXAMPLE_RESOURCES = {"examples/vision-drone-governance/simulation/" + name for name in (
     ".gitignore", "verify-software.mjs", "algorithm/verify-algorithm.cjs",
     "continuity/verify-boundary.cjs",
     "testing/chrome.mjs", "testing/verify-independent.mjs", "testing/prepare-public-handoff.mjs",
-)}
+)} | {"tests/https_consent_browser.mjs"}
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -221,14 +258,14 @@ def files():
         children[:] = sorted(name for name in children if name not in EXCLUDED
                              and not name.endswith(".egg-info")
                              and not linked(base / name)
-                             and (base != ROOT or name in DIRECTORIES)
+                             and (base != ROOT or name in DIRECTORIES or name == "taskcarry_https")
                              and (base != ROOT / "taskcarry" or name != "skill_data"))
         for name in sorted(filenames):
             path = base / name
             if linked(path) or not path.is_file():
                 continue
             relative = path.relative_to(ROOT)
-            if (relative.as_posix() in ROOT_FILES or relative.as_posix() in REVIEWED_BINARY_ASSETS
+            if (relative.as_posix() in ROOT_FILES or relative.as_posix() in HTTPS_MODULES or relative.as_posix() in REVIEWED_BINARY_ASSETS
                     or relative.as_posix() in REVIEWED_EXAMPLE_RESOURCES
                     or (relative.parts[0] in DIRECTORIES and path.suffix.lower() in EXTENSIONS)):
                 selected.append(path)
@@ -242,7 +279,7 @@ def screen_content(contents, deny_tokens=()):
     absolute_pattern = re.compile(r'''(?<![A-Za-z0-9_])(?:[A-Za-z]:[\\/])[^"'`\s<>()\[\]{},;]*''')
     for name, content in contents.items():
         if name in REVIEWED_BINARY_ASSETS:
-            header = b"\xff\xd8\xff" if name.endswith(".jpg") else b"\x89PNG\r\n\x1a\n"
+            header = {".jpg": b"\xff\xd8\xff", ".png": b"\x89PNG\r\n\x1a\n", ".ico": b"\x00\x00\x01\x00"}[Path(name).suffix]
             if sha(content) != REVIEWED_BINARY_ASSETS[name] or not content.startswith(header):
                 findings.append({"path": name, "kind": "reviewed_asset_changed"})
             continue
@@ -299,7 +336,7 @@ def _allowed_committed_path(name):
     if (not parts or any(part in EXCLUDED or part.endswith('.egg-info') for part in parts)
             or name.startswith('taskcarry/skill_data/')):
         return False
-    return (name in ROOT_FILES or name in REVIEWED_BINARY_ASSETS or name in REVIEWED_EXAMPLE_RESOURCES
+    return (name in ROOT_FILES or name in HTTPS_MODULES or name in REVIEWED_BINARY_ASSETS or name in REVIEWED_EXAMPLE_RESOURCES
             or (parts[0] in DIRECTORIES and Path(name).suffix.lower() in EXTENSIONS))
 
 
@@ -428,7 +465,7 @@ def build_dependencies():
 
 
 def inspect_wheel(wheel, source, deny_tokens=()):
-    expected = {name: data for name, data in source.items() if name.startswith("taskcarry/")}
+    expected = {name: data for name, data in source.items() if name.startswith("taskcarry/") or name in HTTPS_MODULES}
     if not {f"taskcarry/skill_data/{skill}/SKILL.md" for skill in SKILLS}.issubset(expected):
         raise RuntimeError("Frozen wheel sources lack one or more required skills")
     with zipfile.ZipFile(wheel) as archive:
@@ -442,14 +479,14 @@ def inspect_wheel(wheel, source, deny_tokens=()):
                 continue
             if name.startswith("/") or ".." in Path(name).parts or "\\" in name or stat.S_ISLNK(info.external_attr >> 16):
                 raise RuntimeError("Wheel contains an unsafe member")
-            if not (name.startswith("taskcarry/") or re.match(r"taskcarry-[^/]+\.dist-info/", name)):
+            if not (name.startswith("taskcarry/") or name in HTTPS_MODULES or re.match(r"taskcarry-[^/]+\.dist-info/", name)):
                 raise RuntimeError("Wheel contains a file outside the allowed package and metadata")
-            if not name.startswith("taskcarry/"):
+            if not name.startswith("taskcarry/") and name not in HTTPS_MODULES:
                 relative_metadata = name.split(".dist-info/", 1)[1]
                 if relative_metadata not in {"METADATA", "WHEEL", "RECORD", "entry_points.txt", "top_level.txt", "licenses/LICENSE", "licenses/LICENSE_SCOPE.md", "LICENSE", "LICENSE_SCOPE.md"}:
                     raise RuntimeError("Wheel contains unreviewed distribution metadata")
             packaged[name] = archive.read(info)
-        actual = {name: data for name, data in packaged.items() if name.startswith("taskcarry/")}
+        actual = {name: data for name, data in packaged.items() if name.startswith("taskcarry/") or name in HTTPS_MODULES}
         if set(actual) != set(expected):
             raise RuntimeError("Wheel package membership differs from the frozen allowlist")
         if any(actual[name] != data for name, data in expected.items()):
@@ -464,20 +501,21 @@ def inspect_wheel(wheel, source, deny_tokens=()):
 def product_contents(contents):
     """User distribution: working tools and usage docs, no maintenance evidence."""
     excluded_files = {"AGENTS.md", "CONTRIBUTING.md", "docs/VALIDATION.md", "docs/VALIDATION_RESULTS.json",
+                      "docs/NEXT_RELEASE_PLAN.zh-CN.md", "docs/WORKER_CHANNEL_CONTRACT.zh-CN.md",
+                      "docs/CONDITIONAL_EXPERIENCE_PLAN.zh-CN.md", "docs/HTTPS_MCP_ACCESS_PLAN.zh-CN.md",
                       "docs/TESTER_START.md", "docs/TESTER_START.zh-CN.md",
                       "docs/en/trial-guide.md", "docs/zh-CN/trial-guide.md"}
     excluded_prefixes = ("tests/", "scripts/", ".github/", "examples/quality_forms/reference/")
     result = {name: data for name, data in contents.items()
               if name not in excluded_files and not name.startswith(excluded_prefixes)}
-    required = {"START_HERE.md", FIRST_USE_TEMPLATE, "docs/en/getting-started.md", "docs/zh-CN/getting-started.md",
-                "docs/en/windows-example.md", "docs/zh-CN/windows-example.md", "docs/zh-TW/windows-example.md",
+    required = {"START_HERE.md", FIRST_USE_TEMPLATE, "README.md", "README.zh-CN.md", "README.zh-TW.md",
                 "examples/windows_quickstart/bootstrap.py"}
+    required.update(f"docs/{language}/{guide}.md" for language in ("en", "zh-CN", "zh-TW")
+                    for guide in ("getting-started", "operation-manual", "updating", "windows-example"))
     if not required.issubset(result):
         raise RuntimeError("Product package needs complete project onboarding documentation")
     if not {f"docs/{language}/manual-setup.md" for language in ("en", "zh-CN", "zh-TW")}.issubset(result):
         raise RuntimeError("Product package needs the three manual fallback guides")
-    if not {f"docs/{language}/updating.md" for language in ("en", "zh-CN", "zh-TW")}.issubset(result):
-        raise RuntimeError("Product package needs the three existing-user update guides")
     if not {"skills/" + name for name in SKILL_REFERENCES}.issubset(result):
         raise RuntimeError("Product package needs the public onboarding skill references")
     return result

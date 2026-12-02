@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TaskCarry" viewBox="186.2857 186.0357 875.4286 875.4286">
+  <title>TaskCarry</title>
+  <defs>
+    <linearGradient x1="336" y1="864" x2="842" y2="751" gradientUnits="userSpaceOnUse" id="taskcarry-cobalt">
+      <stop offset="0" stop-color="#1E3A8A" />
+      <stop offset="0.55" stop-color="#2351B9" />
+      <stop offset="1" stop-color="#2563EB" />
+    </linearGradient>
+    <linearGradient x1="478" y1="665" x2="259" y2="902" gradientUnits="userSpaceOnUse" id="taskcarry-fold">
+      <stop offset="0" stop-color="#0E7190" />
+      <stop offset="0.6" stop-color="#0B5C78" />
+      <stop offset="1" stop-color="#0B4866" />
+    </linearGradient>
+    <linearGradient x1="265" y1="744" x2="1006" y2="343" gradientUnits="userSpaceOnUse" id="taskcarry-cyan">
+      <stop offset="0" stop-color="#0891B2" />
+      <stop offset="0.6" stop-color="#08A4C5" />
+      <stop offset="1" stop-color="#06B6D4" />
+    </linearGradient>
+    <clipPath id="taskcarry-wing">
+      <path d="M1002.2 343.8 C1012.9 359.5 1002.6 378.7 995.8 393.8 C978.3 432.8 958.1 471.5 936.5 508.5 C918.1 540.3 896.1 569.1 863.6 587.6 C822.9 610.9 775.7 614.1 730 618 C666.2 623.4 599.6 623.3 537.5 639.5 C494.9 650.5 451.6 669.2 417.8 697.8 C406.1 707.8 389.9 722.2 385.6 737.6 C368.7 798.9 450.4 817 494 816 C593.8 813.8 666.6 747.1 751.3 705.3 C769.7 696.2 790.9 688.2 811.8 688.9 C820.5 689.2 832.8 690 837.5 698.5 C843.6 709.8 833.3 732.5 829.3 743.3 C813.9 784.2 788.7 821.3 752.9 846.9 C646.7 923 502 916 378 916 C348 916 318 916.4 288 916 C273.3 915.8 257.7 917.5 248.4 903.6 C236.9 886.5 241.9 859.5 244.5 840.5 C251.5 791.5 266.4 741.9 290.4 698.4 C387.9 521.3 585.6 435.9 769.8 377.8 C824.9 360.5 881.2 343 938.5 334.5 C957.1 331.8 989.5 325.2 1002.2 343.8Z" clip-rule="evenodd" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#taskcarry-wing)">
+    <path fill="url(#taskcarry-cobalt)" d="M0 0H1254V1254H0Z" />
+    <path fill="url(#taskcarry-fold)" d="M183 776L255 750C324 683 443 651 548 635L544 644C476 652 414 701 386 736C370 757 361 788 357 815C350 862 369 900 427 912C445 916 456 918 473 920L505 946H177Z" />
+    <path fill="url(#taskcarry-cyan)" d="M180 810L257 767C289 721 329 696 395 671C448 651 503 641 549 634C645 621 722 618 786 611C902 602 1000 563 1090 506V231H173Z" />
+  </g>
+</svg>

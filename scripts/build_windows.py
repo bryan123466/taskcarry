@@ -46,15 +46,15 @@ if __name__ == "__main__":
 
 GUIDE = '''# Windows x64
 
-在 AI 工具中打开解压后的 TaskCarry 文件夹，按 [START_HERE](START_HERE.md) 建立管家对话。本包内含 Python 与 MinGit；如果管家提示缺少 Git、Python 或登录工具，安装缺少的工具后继续。
+把本包保留在固定位置。另建一个空白文件夹，在 AI 中打开它作为这个项目的管家文件夹，把本包路径和 [START_HERE](START_HERE.md) 的开场提示发给管家。已有管家回原处接续。包内含 Python 与 MinGit。
 
-Open the extracted TaskCarry folder in your AI app and follow [START_HERE](START_HERE.md). Python and MinGit are included. If the manager reports a missing Git, Python or sign-in tool, install it and continue.
+Keep this toolkit in a fixed location. Open a separate empty folder in your AI app for the new project manager, then give it the toolkit path and the prompt in [START_HERE](START_HERE.md). Resume an existing manager in its original folder. Python and MinGit are included.
 
-在 AI 工具中開啟解壓縮後的 TaskCarry 資料夾，依 [START_HERE](START_HERE.md) 建立管家對話。套件內含 Python 與 MinGit；如果管家提示缺少 Git、Python 或登入工具，安裝缺少的工具後繼續。
+把本套件保留在固定位置。另建一個空白資料夾，在 AI 中開啟它作為這個專案的管家資料夾，把套件路徑與 [START_HERE](START_HERE.md) 的開場提示傳給管家。已有管家回原處接續。套件內含 Python 與 MinGit。
 
-## CLI
+## CLI · PowerShell
 
-`taskcarry.cmd --project "<project directory>" status`
+`& "<toolkit folder>/taskcarry.cmd" --project "<project manager folder>" status`
 
 ## MCP · stdio
 

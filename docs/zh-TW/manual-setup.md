@@ -1,8 +1,10 @@
 # 手動安裝與轉交後備步驟
 
-[返回對話式接入](windows-example.md) · [English](../en/manual-setup.md) · [简体中文](../zh-CN/manual-setup.md) · [命令參考](../COMMANDS.md)
+[快速上手](getting-started.md) · [操作手冊](operation-manual.md) · [更新與接續](updating.md)
 
-僅在治理助手無法代辦某一步時使用本頁。首次安裝從[主手冊](windows-example.md)開始；既有安裝使用[更新提示詞](updating.md)。下列路徑為合成範例，依實際位置統一調整。
+[返回對話式接入](getting-started.md) · [English](../en/manual-setup.md) · [简体中文](../zh-CN/manual-setup.md) · [命令參考](../COMMANDS.md)
+
+僅在治理助手無法代辦某一步時使用本頁。首次安裝從[主手冊](getting-started.md)開始；既有安裝使用[更新提示詞](updating.md)。下列路徑為合成範例，依實際位置統一調整。
 
 - [安裝或核對固定執行環境](#install)
   - [只初始化缺失的治理狀態](#governance)
@@ -24,7 +26,15 @@
 - 如果已經有 `TaskCarry/START_HERE.md` 與 `TaskCarry/toolkit/`，直接使用這層 `TaskCarry`。工具位於 `toolkit/` 下的版本資料夾。
 - 舊版 RC8 的 ZIP 解壓縮後只有 `taskcarry-0.2.0rc8/`。使用這份舊套件時，建立空的 `TaskCarry/toolkit/`，將版本資料夾放進去。
 
-下方指令假設外層為 `C:/TaskCarry`。若你使用其他位置，請將所有範例路徑一起換成實際路徑。版本資料夾裡應有 `RELEASE_MANIFEST.json`、`packages/`、`docs/` 與 `skills/`。執行需要 Python 3.11+。Git 保存還需要 Git，一般檔案讀取可以獨立進行。
+範例中，工具包在 `C:/TaskCarry/tools/TaskCarry`，可重用的 Python 環境在 `C:/TaskCarry/runtime`，本專案的管家資料夾在 `C:/TaskCarry/control`。分別換成你的實際位置，在 AI 中開啟管家資料夾。
+
+使用 Windows x64 套件時，後文指令中的 `python.exe -I -X utf8 -m taskcarry` 可直接換成包內啟動器。例如，建立專案後可這樣查詢狀態。
+
+```powershell
+& 'C:/TaskCarry/tools/TaskCarry/taskcarry.cmd' --project 'C:/TaskCarry/control' status
+```
+
+通用套件使用下方的 wheel 安裝步驟。版本資料夾內有發行清單、wheel 與手冊。需要 Python 3.11+，使用 Git 保存工作時還需要 Git。
 
 以下指令在 PowerShell 執行，**僅用於專用 runtime 尚不存在的情況**。安裝工具不建立新的業務專案，也不表示獲准升級既有執行環境。
 
@@ -33,7 +43,9 @@
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $taskcarryProductRoot = 'C:/TaskCarry/toolkit/taskcarry-0.2.0'
+    $taskcarryVersions = @(Get-ChildItem -LiteralPath 'C:/TaskCarry/tools/TaskCarry/toolkit' -Directory -Filter 'taskcarry-*')
+    if ($taskcarryVersions.Count -ne 1) { throw 'Select the toolkit folder from the intended product ZIP.' }
+    $taskcarryProductRoot = $taskcarryVersions[0].FullName
     $taskcarryManifest = Get-Content -LiteralPath (Join-Path $taskcarryProductRoot 'RELEASE_MANIFEST.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskcarryWheels = @(Get-ChildItem -LiteralPath (Join-Path $taskcarryProductRoot 'packages') -Filter '*.whl' -File)
     if ($taskcarryWheels.Count -ne 1) { throw 'Expected exactly one wheel in the selected product package.' }
@@ -47,7 +59,7 @@
     if ($LASTEXITCODE -ne 0) { throw 'Runtime creation failed. Inspect its actual state before continuing.' }
     & 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m pip install --no-index --no-deps $taskcarryWheel.FullName
     if ($LASTEXITCODE -ne 0) { throw 'Package installation failed. Inspect its actual state before continuing.' }
-    & 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry' doctor
+    & 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry/control' doctor
 }
 ```
 
@@ -65,15 +77,15 @@ control 尚未初始化時，doctor 回傳 `NOT_INITIALIZED`，不含執行環�
 
 ## 產生並載入接入資料
 
-將審閱後的 JSON 請求儲存為 UTF-8 檔案 `C:/TaskCarry/setup-request.json`，這是範例輸入檔案，不是資料庫。治理目錄的初始內容為 `{"mode":"preview"}`。執行：
+將審閱後的 JSON 請求儲存為 UTF-8 檔案 `C:/TaskCarry/control/setup-request.json`，這是範例輸入檔案，不是資料庫。治理目錄的初始內容為 `{"mode":"preview"}`。執行：
 
 ```powershell
-& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry' setup --input 'C:/TaskCarry/setup-request.json'
+& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry/control' setup --input 'C:/TaskCarry/control/setup-request.json'
 ```
 
 檢查擬變更檔案與衝突。在已授權接入範圍內，只將 `mode` 改為 `install`，再執行相同指令。中斷續辦保留原候選與參數；setup 保全使用者改過的檔案並報告衝突。
 
-產生的 `.taskcarry/codex.mcp.toml` 是**片段**。在 Codex 中，將選定的 `[mcp_servers.<name>]` 表合併到目標聊天的專案級 `.codex/config.toml`：治理目錄為 `C:/TaskCarry/.codex/config.toml`，專業工作台為 `<已登記工作台>/.codex/config.toml`。保留其他設定與服務，不覆蓋整份檔案或修改全域設定。保留產生的 command/args：它們綁定固定解譯器，使用隔離 UTF-8 啟動並指定套件來源。
+產生的 `.taskcarry/codex.mcp.toml` 是**片段**。在 Codex 中，將選定的 `[mcp_servers.<name>]` 表合併到目標聊天的專案級 `.codex/config.toml`：治理目錄為 `C:/TaskCarry/control/.codex/config.toml`，專業工作台為 `<已登記工作台>/.codex/config.toml`。保留其他設定與服務，不覆蓋整份檔案或修改全域設定。保留產生的 command/args：它們綁定固定解譯器，使用隔離 UTF-8 啟動並指定套件來源。
 
 先核對原對話的實際工作目錄與設定所在目錄一致，並由治理提供該目錄的完整路徑。已在正確目錄的原對話直接沿用，保留歷史和原任務身分。若宿主尚未開啟並信任該目錄，依以下步驟補齊：
 
@@ -121,8 +133,8 @@ setup 寫入目錄的四項 Skills 及引用、MCP 片段和工作台資料，�
 MCP 不可用時保留原始錯誤或工具缺失事實，可用固定隔離 CLI 繼續已授權工作：
 
 ```powershell
-& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry' doctor
-& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry' status
+& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry/control' doctor
+& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry/control' status
 ```
 
 這項證據標為 CLI，原生連線繼續保留為待驗收。更新工具時先預覽並安裝受管理檔案，再檢查實際宿主設定與重新載入；安裝版本變化不代表執行中的服務已變化。解除安裝只移除未被使用者改動的受管理檔案，保留已修改檔案、治理資料與手動合併的生效設定。

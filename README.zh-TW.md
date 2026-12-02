@@ -1,162 +1,176 @@
-<a id="已經在使用-taskcarry"></a>
-
 # TaskCarry
 
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
-![兩位協作者各自在原來的視窗工作，專案管家把他們交回的決定與成果記錄下來。](docs/assets/project-manager.en.png)
+> **讓多個 AI 協作同一個專案 —— 不再當傳聲筒，絕無背景自動燒額度循環。**
 
-**把 AI 組織起來，把專案做下去。**
+**一個本地優先的多 AI 專案中樞**——基於 Python 標準函式庫、SQLite 與 Git。透過 MCP 把跨視窗、跨電腦的 Codex、Antigravity、WorkBuddy、Gemini 網頁端，以及標準 MCP 相容的 Claude Code、Cursor 等 AI 應用程式組織到同一本本地總帳，統一承接程式碼、文件與圖片產物，沉澱條件經驗，並配有本地看板。**TaskCarry 自身 0 模型呼叫、絕不背景自動喚醒閒置 AI**——你選用的 AI 應用程式仍只在你主動使用時依各自規則計費。
 
-TaskCarry 把你和同事在不同 AI 視窗裡的決定和成果接起來，存成專案的長期記憶。
+![One local TaskCarry core on your computer connects local AI chats via stdio MCP, opens a Local Board on 127.0.0.1 (read-only project record + explicit local controls), connects a teammate on another computer via private Tailscale Serve HTTPS MCP (/join), and pairs with an optional zero-token group notifier sending only ID, revision, and hash.](docs/assets/hero-architecture-overview.en.jpg)
 
-[下載完整套件，三步開始](START_HERE.md#download) · [已有專案，更新與接續](docs/zh-TW/updating.md)
+[三步開始](#三步開始) · [本地看板（`v0.3.0`）](#本地看板一眼看清全域進度v030) · [整體架構](#整體架構與技術機制) · [完整操作手冊](docs/zh-TW/operation-manual.md)
 
-## TaskCarry 能幫你做什麼
+---
 
-### 要交付了，到底該發哪一版？
+## 為什麼需要 TaskCarry？三個每天都在發生的痛點
 
-你在一個視窗改好展示，同事用自己的 AI 試了一遍，回你一句「這版可以發」。過兩天真要發給別人，「這版」是哪一份？問專案管家，它能把同事驗過的那份展示和當時的回饋一起找回來。
+稍微正式一點的專案，既不可能在單一聊天視窗裡做完，也很少只靠單一 AI 或只寫程式。只要同時開多款 AI、專案裡既有程式碼又有規格文件與設計圖，或者需要跨電腦協作，總會卡在三個地方：
 
-![研發交出的無人機展示、兩份試用記錄和最後交付的展示，都出現同一幕畫面。](docs/assets/story-version.zh-CN.png)
+### 1. 幾款 AI 一起幹活，你卻成了全職傳聲筒
 
-### 這件事，哪個視窗已經做過了？
+一款寫程式、一款改文件與配圖、一款做審閱——你被迫在視窗間來回複製貼上搬運上下文，還常傳漏條件、對不上到底在看哪一版。TaskCarry 把程式碼、文件與圖片收進同一本權威總帳，把交付與審閱綁定到明確版次，每次續工都能直接對齊最新修訂。→ [檢視雙軌協作與本地看板](#1-一個本地專案中樞多個輕量-ai-協作者雙軌交付)
 
-上次測試無人機展示，同事留了句提醒：「先確認有沒有收到畫面。」這次輪到你和另一個 AI 檢查新版，螢幕上又是空的。管家找回那條提醒，你們就知道先查攝影機有沒有傳回畫面，再判斷前方有沒有障礙。
+![Dual-track story: different AI tools stop relying on manual copy-paste and stay pinned to one exact revision across both code and non-code deliverables.](docs/assets/story-dual-track.en.jpg)
 
-![接手的人拿到一張寫著「先確認有沒有收到畫面」的檢查卡，對照電腦上的攝影機畫面。](docs/assets/story-experience.zh-CN.png)
+### 2. 規則與避坑越寫越長，AI 卻無視或按舊經驗帶偏
 
-### 換個 AI，從上次停下的地方繼續
+把教訓全塞進提示詞或規則檔案，檔案越堆越厚，AI 要麼視而不見，要麼套用已經過時的經驗。TaskCarry 把每條經驗連同**出處與適用條件**一起記下來——前提變了就先核對，不讓老教訓誤導新任務。→ [檢視條件經驗引擎](#2-條件專案經驗引擎不是越積越髒的-ai-記憶)
 
-展示指南寫了一半，你想換個 AI 幫忙收尾。告訴新管家「接著寫這份指南」，它能從專案記錄裡找到上個視窗儲存的草稿、大家最後選的展示版本，以及同事標出來要補的那一步。你可以只交給它這份指南，也可以讓它接著管整個專案。
+![Experience reuse story: finding an earlier test note with its source and conditions before judging a blank camera feed.](docs/assets/story-experience.en.jpg)
 
-[本版更新與已演練的工作流程](docs/RELEASE_0.2.0.md#zh-tw)
+### 3. 對話一壓縮、聊久變慢想換窗，或一換 AI，進度與踩過的坑全清空
 
-## 已經有 Git 與專案指令，為什麼還需要 TaskCarry？
+長對話自動壓縮容易把關鍵約束壓沒；聊久了明顯變慢想換個清爽新視窗、換款 AI，或者讓另一台電腦上的隊友接手，又得從頭解釋一遍。用 TaskCarry，任何新對話與第二台電腦都能直接從已儲存的進度接著往下推。→ [3 步快速換新窗](docs/zh-TW/updating.md#四長對話壓縮失憶打不開或想換款-ai-怎麼辦) · [跨電腦加入](docs/zh-TW/getting-started.md#路線-b在另一台電腦加入已有團隊專案)
 
-Git 儲存檔案歷史，AGENTS.md 等專案指令說明 AI 應該如何工作，交接摘要協助下一個對話進入狀態。TaskCarry 把這些既有工具與專案不斷變化的實際進度聯繫起來。
+![Continuity and cross-machine story: when a chat compacts, you switch AI tools, or a teammate joins from another computer via private HTTPS /join without syncing SQLite, everyone continues the exact same project.](docs/assets/story-continuity-cross-machine.en.jpg)
 
-| 你已經在使用的工具 | 它解決什麼 | TaskCarry 補充什麼 |
+---
+
+## 本地看板：一眼看清全域進度（`v0.3.0`）
+
+在管家對話裡說一句**「打開這個專案的本地看板」**，就能直接在瀏覽器看清整個專案的最新實況——無須額外裝軟體，也無須註冊雲端帳號：
+
+![Open the Local Board to see who handed back which revision, what is awaiting review, and what the team shared most recently.](docs/assets/local-board-overview.en.png)
+
+- **誰在做什麼，一目了然**：一屏看清每個 AI 角色的進度、最近存到哪一步，以及哪份剛交上來的新稿還在等確認。
+- **最新交付，一屏查清**：最新共享的程式碼、文件與圖片排在最前，頁內即可安全預覽正文，隨時確認哪一版是當前定稿，不用再翻幾十屏聊天紀錄找檔案。
+- **不藏黑盒記憶**：專案裡沉澱下來的經驗規則平常在你正常使用工作對話時由 AI 透過 MCP 自動核對複用；你想盤點時，隨時在獨立頁面透明檢視哪些規則正在生效或已暫停。
+- **順手的本機小工具**：Windows 使用者可直接在頁面裡設定、暫停或更換飛書群提醒機器人；也可撥開單對話的共享開關、檢視跨機連線狀態，或手動點一下檢查有沒有新版本。
+
+> **專案紀錄唯讀，本機設定明確可控**：開啟或重新整理看板絕不改動任務、交付或經驗紀錄，絕不替人偽造已讀，也絕不會自動喚醒你的 AI 對話；僅對使用者主動觸發的本機設定（對話共享開關、Windows 飛書本機設定、按需查更新）開放受控寫入。
+
+---
+
+## 三步開始
+
+不用推倒正在做的專案，也不用一上來折騰複雜設定（完整步驟請看 **[快速上手](docs/zh-TW/getting-started.md)**）：
+
+1. **下載並啟動**：[下載最新安裝包](START_HERE.md#download)，解壓到一個固定資料夾（全電腦共用工具箱）；另新建一個空白資料夾*（獨立於現有程式碼庫之外的本專案唯一總帳）*，在你的 AI 應用程式裡用這個資料夾開啟新對話並說一句：「我下載了 TaskCarry 在 `[安裝包解壓路徑]`，請按照裡面的說明帶我開始。」
+2. **接上你正在用的 AI 對話**：完整重啟一次 AI 應用程式後，把簡短加入提示貼進你正在用的其他視窗（不限數量，也可以是不同品牌的 AI），大家留在原地繼續工作。
+3. **隨時接續，隨時看全域**：下次回到工作視窗只需說一句「我們接著做」，就能接著準確版本往下推進；想看整體進展時，說一句「打開這個專案的本地看板」即可。
+
+> **想在另一台電腦加入已有專案，或從舊版升級？** 完整步驟（含各桌面 AI 應用程式開啟資料夾快速鍵、跨機加入與升級）請看[快速上手](docs/zh-TW/getting-started.md)、[操作手冊](docs/zh-TW/operation-manual.md)與[更新與接續](docs/zh-TW/updating.md)。
+
+---
+
+## 整體架構與技術機制
+
+多 AI 協作最怕滑向兩個極端：要麼**你自己**變成全職複製貼上搬運工；要麼寫一堆無人值守的自動輪詢腳本，在背景互相喚醒、把額度燒光還把專案改亂。
+
+在底層，TaskCarry 透過四套克制而確定的機制，把不同 AI 穩穩組織在同一個本機核心之上：
+
+### 1. 一個本地專案中樞，多個輕量 AI 協作者（雙軌交付）
+- **輕中樞，低負擔**：由一個管家對話負責初始化專案、定範圍、做關鍵審閱與權限控管，且**只處理新增變化與新交稿**（*「安靜的歷史不是積壓待辦 / Quiet history is not backlog」*）；日常工作全部留在你熟悉的工作對話裡。
+- **全域不盲，邊界不亂，2 頁全域簡報秒上手（`v0.3.0`）**：工程、策略、設計、審稿等正式成員（本機 `stdio` 與跨機 `HTTPS` 同權一致）優先讀取管家依實質變化更新的**約 2 頁《專案全域簡報》**（≤ 8 KiB 預算，無變化不增版），一眼看清定位、有效決定、關鍵演進與各線基線指標，再依問題精準下鑽追溯歷次修訂原件——絕不盲翻舊稿燒額度；伺服端先依受眾篩選再產生簡報、目錄、看板與檢索結果，絕不亂翻別人工作區裡未定稿的 WIP。
+- **跨 AI 討論紀要與最近 8 輪完整問答共享（`v0.3.0`）**：依議題獨立編號並原地升版（`討論中 / 已定案 / 已歸檔` 三態），在另一款 AI 裡只需一句話說「看看我剛跟某角色討論的 XX 議題」，AI 先讀紀要、需要核對原話時再按需定位指定輪次（查目錄與紀要預設載入 `0` 輪原文）。在已實測支援且由你在主電腦本地看板裡明確打開開關的對話中（預設關閉——本機多 AI 與跨電腦隊友如 WorkBuddy 同樣適用），透過[本機用戶端回呼 / 對話同步](docs/zh-TW/operation-manual.md#4-專案全域簡報討論紀要與對話共享開關v030)以零模型呼叫自動滾動保留**最近 8 輪完整問答**（每輪為一組**使用者提問 + AI 最終可見回覆**，自動排除工具日誌、思考鏈與除錯輸出，第 9 輪移出最早 1 輪）；關閉後立即停止新增、先前已共享輪次仍可讀，日常問答與紀要預設保持飛書群安靜，僅在正式共享時依訂閱提醒。
+- **程式碼與文件天然雙軌**：規格、文件、審稿意見與視覺素材走依版次與 `SHA-256` 追蹤的不可變共享通道，**零 Git 負擔**；程式碼交付保留嚴格的隔離 Git `base`、`commit` 與完整變更路徑核驗。
+
+### 2. 條件專案經驗引擎（不是越積越髒的 AI 記憶）
+- 不再靠背景自動摘要或把幾百屏聊天塞進向量資料庫——工作者把踩過的坑寫成結構化的**條件經驗（`experience_notes`）**，明確綁定**適用前提、顯式反例、重估觸發條件與來源版次**。
+- 其他 AI 複用前先核對目前前提是否仍然成立，可依精確版次留下使用回饋，也可在前提變化時局部暫停舊規則，絕不讓過時經驗誤導新任務。
+
+### 3. 本機 `stdio`、私網跨機 `HTTPS MCP` 與可選零 Token 群提醒
+- **本機 `stdio MCP`（零網路門檻）**：在同一台電腦上直接接入 Codex、Antigravity、Claude Code、Cursor、WorkBuddy 等本地 AI 應用程式，無須架設網路服務。
+- **跨機 `HTTPS MCP`（經 Tailscale Serve 團隊 `/join` 入組）**：兩台電腦加入同一 Tailscale 私網，在主專案機以 **Tailscale Serve** 開啟團隊入口，把 `https://…/join` 邀請發給第二台電腦，用同一份統一安裝包即可加入。唯一權威總帳始終留在主機（A 機）本機，B/C 機在 A 機上線時經私網 HTTPS 遠端讀寫（無須共享硬碟、無須雲端同步 SQLite，也不做多機離線併發雙寫）；老成員憑證跨邀請過期持續有效，單點撤權後原連線的讀與寫立即回傳 `membership_inactive`，既不中斷其他成員，也完整保留既有成果。
+- **可選零 Token 群提醒器**：按需開啟本機提醒轉發器（預設關閉），透過簽名 Webhook（如飛書自訂群機器人）推送輕量指標卡片（**工作者、任務、成果標題/編號與版次**，同批多份共享合併為 1 則，**絕不外發正文或金鑰**），全程 **0 模型呼叫**。Windows 使用者可在本地看板中直接設定（經當前使用者 DPAPI 本機加密儲存）；開啟登入後自動恢復後，下次登入 Windows，飛書群提醒會繼續發送。
+- *需要邀請受限網頁 AI 參與文稿或評審？* 也可另開獨立的 **Tailscale Funnel** 網頁入口（`https://…/mcp`，網頁端只需瀏覽器，依角色與精確資料版次授權 Gemini 自訂應用程式等網頁用戶端），步驟詳見[操作手冊](docs/zh-TW/operation-manual.md)。
+
+### 4. 零相依本地看板（`v0.3.0`）
+- 支援對話喚醒、安裝 wheel 後的 Windows 圖形啟動器（`Scripts/taskcarry-board.exe`）或命令列直接啟動（`taskcarry --project "<專案總帳資料夾>" board --open`，Windows 攜帶包用同參數 `taskcarry.cmd`），完全基於 Python 3.11+ 標準函式庫與隨包分發的原生前端靜態資源，無須 Node、CDN、前端框架或可選 HTTPS 元件。
+- 提供獨立的**「專案全域簡報」**頁面，配合**專案總覽**、**任務與成員**（每個已綁定對話的成員卡下方統一放置簡潔的「對話共享 開/關」開關，預設關閉）、**共享資料**、**專案經驗**與**本機工具**；多議題**討論紀要**直接透過 MCP 協作通道依主題與成員查閱。
+- 嚴格僅監聽 `127.0.0.1` 本機迴環，採用 SQLite 唯讀短快照（`mode=ro`、`query_only`），對飛書本機設定與按需 GitHub Releases 檢查等顯式操作執行 Host/Origin/CSRF 校驗，且不註冊為 MCP 工具。
+
+---
+
+## 和其他常見方案比，TaskCarry 補在哪裡？
+
+| 你已經在用或比較的方案 | 它最擅長什麼 | TaskCarry 補充什麼 |
 |---|---|---|
-| Git | 檔案版本、分支與修改歷史 | 成果屬於哪個任務、哪個階段已被接收、還有什麼需要繼續。 |
-| AGENTS.md 與 Skills | 工作方法與角色說明 | 實際儲存、交付、彙入專案或暫停的工作記錄。 |
-| 對話摘要 | 給人或下一個對話補充背景 | 可以持續更新、跨對話查閱的任務記錄與檔案位置。 |
-| 手動交接 | 協調少量工作線 | 可檢查的接收計畫、實際操作記錄，以及中斷後已支援的接續方法。 |
+| **大廠原生多 Agent** *（如 Codex App、Claude Code Agent Teams）* | 單一廠商生態內、同一程式碼庫裡的流暢併發寫碼 | **跨品牌異構 AI 中立協作**、程式碼與文件素材雙軌交付、跨機私網 `/join`，以及**零自動輪詢燒 Token**。 |
+| **開源純程式碼 Agent 任務帳本** *（如 Beads、MCP Agent Mail）* | 程式碼庫內的任務 DAG、檔案租約鎖與多編碼 Agent 協同 | 把**非程式碼文件/規格/配圖（免 Git）**納入同一總帳、支援**不共享硬碟/倉庫的跨機零信任 `/join`**，並提供**條件經驗引擎**。 |
+| **Git** | 檔案歷史、分支與精確程式碼差異 | 成果屬於哪個任務、哪一版經過審閱或收錄，以及非程式碼產物的版本管理。 |
+| **`AGENTS.md` 與 Skills** | 靜態工作規範與角色說明 | 持續演進的專案實況，以及前提變化時會主動提醒重估的條件經驗。 |
+| **對話摘要與人工複製貼上** | 臨時協調兩三個聊天視窗 | 跨視窗/跨機持久的不可變版本指標、有界增量檢視、明確回執與本地看板（專案紀錄唯讀 + 本機設定可控）。 |
 
-一個對話中的短任務，既有工具可能已經足夠。當你需要反覆回答 **「上次停在哪裡？哪份成果是目前版本？什麼已經彙入專案？」** 時，TaskCarry 會更有幫助。
+### 一屏看懂：核心能力與架構差異速覽
 
-## 記住專案，協調成果，治理推進過程
+| 維度 | TaskCarry 做什麼 | 與常見方案的關鍵差異 |
+|---|---|---|
+| **核心形態** | 基於本機 SQLite + Git 的單一專案總帳，經標準 MCP（`stdio` + 私網 `HTTPS`）連接任意 AI。 | 不是雲端 SaaS、不是向量庫聊天記憶包裝器，也不綁定單一 AI 廠商。 |
+| **雙軌交付** | 文件/規格/圖片走不可變版本通道（`編號 + 版次 + SHA-256`）；程式碼走隔離暫存索引提交（保護無關 WIP）。 | 統一承接程式碼與非程式碼產物，不強迫寫規格/出圖進 Git，也不碰你工作區裡無關的未提交修改。 |
+| **跨 AI 與跨電腦** | 本機多 AI 走 `stdio`，跨電腦隊友走私網 `Tailscale Serve /join`（免共享硬碟），網頁 AI 走 `Tailscale Funnel /mcp`。 | 真正跨品牌、跨實體機協作，支援單點即時撤權（`membership_inactive`），杜絕雲端同步 SQLite 損毀風險。 |
+| **精簡簡報與討論接續（`v0.3.0`）** | 約 2 頁專案全域簡報（≤ 8 KiB）、依顯示名查隊友、三態討論紀要，以及依對話可選的**最近 8 輪完整問答共享**（使用者提問 + AI 最終可見回覆；預設關閉，不查不載入原文）。 | 消滅跨視窗/跨電腦複製貼上，同時絕不預載整段聊天紀錄，也不燒大模型逐輪做摘要。 |
+| **條件專案經驗** | 結構化經驗強制綁定適用前提、顯式排除、來源版次與重估觸發（加管家/人工准入閘門）。 | 透過可追溯出處、適用前提核對與依版次回饋，有效減少「記憶虛構」與「經驗庫漂移」，而非盲套未經核驗的歷史對話。 |
+| **成本與可控護欄** | 核心零第三方 Python 相依、`127.0.0.1` 本地看板（專案紀錄唯讀 + 本機設定明確可控）、可選零 Token 飛書提醒，且**絕不自動喚醒閒置 AI**。 | TaskCarry 自身 0 模型呼叫、絕無無人值守死循環（你選用的 AI 應用程式仍依各自規則計費），嚴格區分檢查點、共享、收錄與人類最終驗收。 |
 
-### 記住專案
+---
 
-在對話之外儲存任務目標、已記錄的決定、目前位置與下一步。任務暫停時，儲存選定檔案與接續說明；查看目前事項時，也能保留暫停工作與已完成歷史。素材參照記錄大型檔案在哪裡，以及指定備份是否相符，不必把所有檔案都放進 Git。
+## 真實多 AI 協作環境下的已驗證能力
 
-**一個對話中斷，專案不必從頭來。** 治理可以引導新視窗沿原任務接續已儲存的決定與成果，無需預先建立空備用。先確認舊視窗停止寫入，再核對新視窗的連線與任務；這種接續依靠已儲存的工作，不修復宿主故障，也不恢復未儲存的上下文。詳見[接續操作說明](docs/zh-TW/operation-manual.md)。
+TaskCarry 自身就是用 TaskCarry 組織跨工具、跨機器的多 AI 協作持續迭代出來的，且嚴格區分真機實測、自動化回歸與未單驗範圍：
 
-### 協調成果
+- **多 AI 本機 + 跨機協同與最近 8 輪完整問答共享（已實測，分項範圍見下方支援表）**：實機驗證涵蓋 **Codex 桌面端**（A 機）、**Antigravity 桌面端**（A 機，工作區級 `.agents/mcp_config.json`）與 **WorkBuddy**（另一台實體 Windows 電腦經私網 `Tailscale Serve` HTTPS `/join`）——涵蓋依角色名查找隊友（`taskcarry_member_lookup`）、跨 AI 討論紀要往返（發起 → 回覆 → 原視窗讀回）、滾動最近 8 輪完整問答雙向互讀（含長回覆完整正文核驗）、Antigravity 完整開啟 → 暫停（不回填）→ 恢復 → 關閉對照、Codex 與跨機 WorkBuddy 開啟/關閉對照（關閉後停止新增且舊輪仍可讀、主動共享與交稿不受影響）、單點即時撤權（`membership_inactive`）、同角色原工作區 3 步快速換新窗（Codex 實機驗過免重配 MCP 無縫接續），以及零模型呼叫的飛書簽名群提醒（同批多份合併為 1 則；開啟登入後自動恢復後，下次登入 Windows 繼續發送）。
+- **條件經驗真實閉環（已實測）**：工作者原生登記帶前提與反例的經驗，經審核提升為全專案共享經驗，下游工作者先核對適用前提再決定複用與依版次回饋，證據不足時如實保留 `unknown` 而不編造結論。
+- **受限網頁 AI 遠端協作（已實測）**：已透過獨立 `Tailscale Funnel /mcp` 入口完成 Gemini 網頁自訂應用程式的遠端資料讀取、修訂回交與收件處置讀回。
+- 同一份凍結原始碼涵蓋 **759 項不同回歸案例**，Windows 通過 753 項，其餘 6 項檔案系統符號連結案例在 Ubuntu 通過。兩種 ZIP 均從空資料夾驗證啟動，並驗證了 v0.2.0 檢查點還原。 [五職責模擬範例](examples/vision-drone-governance/simulation/README.zh-TW.md) · [發行檔案校驗表](https://github.com/bryan123466/taskcarry/releases/download/v0.3.0/SHA256SUMS.txt)
 
-讓並行任務在獨立工作區推進，再將準備好的成果彙入共同版本。任務仍在繼續時，也能交付一個有用階段。明確的版本關係與相符的修改歷史說明新階段何時替代舊階段，同時保留獨立成果。
+### AI 用戶端實測支援表（`v0.3.0`）
 
-### 治理推進過程
+| AI 用戶端 | 加入專案協作<br>*(全域簡報 / 交付 / 討論紀要 / 讀取共享問答)* | 自動共享本對話最近 8 輪完整問答<br>*(使用者提問 + AI 最終可見回覆)* |
+|---|---|---|
+| **Codex 桌面端** | ✅ **已實測** *(本機 `stdio` MCP：紀要、回覆、依角色找人與讀共享問答)* | ✅ **已實測** *(一般手輸問答；開啟與關閉已實測；跨執行緒轉發不收錄)* |
+| **Antigravity 桌面端** | ✅ **已實測** *(工作區 `.agents/mcp_config.json` `stdio`：建紀要、讀回與讀共享問答)* | ✅ **已實測** *(開啟、暫停不回填、恢復、關閉與長回覆全文皆已實測)* |
+| **WorkBuddy（跨機）** | ✅ **已實測** *(私網 HTTPS `/join`：交稿、飛書群提醒、撤權與讀隊友問答；紀要讀寫未單驗)* | ✅ **已實測** *(由主電腦看板統管開關；開啟與關閉皆已實測)* |
+| **Gemini 網頁端（自訂應用程式）** | ✅ **已實測** *(經 `Tailscale Funnel /mcp` 遠端讀稿與回交；該限範圍角色未單驗紀要與問答)* | ➖ 網頁端不適用 *(透過交稿或討論紀要共享)* |
+| **Claude Code / Cursor / 其他 MCP 應用** | 🔌 **通用支援標準 MCP** *(`v0.3.0` 未單驗該用戶端；依[快速上手](docs/zh-TW/getting-started.md)接入)* | ➖ `v0.3.0` 暫未提供自動採集適配 *(可用討論紀要主動共享)* |
 
-專案工作流程治理透過清楚的計畫、經過校驗的更新與實際結果記錄，把人和 AI 推進的工作聯繫起來。
+> *說明*：關閉「自動共享最近 8 輪問答」僅停止收錄一般聊天回覆；工作者仍可隨時依角色授權主動共享檔案、提交交稿或發起/回覆討論紀要。
 
-| 能力 | 對專案推進的幫助 |
-|---|---|
-| **理解已接入工作** | 複核選定來源的修訂，區分事實與判斷，保留決定和依賴，不重開已完成歷史。 |
-| **讓工作視窗保持對齊** | 發布私有、版本化的工作台指導，保留專業指令與 Git WIP；分清已發布與視窗實際讀取。 |
-| **接續完整治理整輪** | 保留責任、計畫效果、實際結果和中斷位置；透過早晨報告與安靜吸收時段持續維護。 |
-| **接收精確階段成果** | 複核提交、路徑與任務關係後，將階段檔案彙入接收基線；另按計畫更新需要這些成果的工作區，保全支援範圍內的未完成工作。業務驗收由你決定。 |
-| **恢復選定專案工作** | 驗證一致狀態/物件、原 Git 歷史和分層 WIP、明確素材與 standby 恢復，再決定唯一寫入權移交。 |
-| **用證據維護與更新** | 問題關聯已驗證修正，發現新版與實際安裝分開，原始碼/原生宿主/自然觸發分別列證。 |
+---
 
-這裡的治理圍繞專案成果與工作流程展開。宿主權限與 Agent 身分驗證仍由 AI 平台與執行環境負責；[架構說明](docs/zh-TW/architecture.md)進一步介紹這些職責如何配合。
+## 底層工程底氣：把關鍵防線寫進程式碼，不只靠提示詞祈禱
 
-記憶來自你或 AI 助手明確接入的任務、說明、檔案與交付。TaskCarry 不會自動收集全部私人對話，也不會儲存編輯器中尚未寫入磁碟的內容。
+- **本機核心與看板零第三方 Python 執行期相依**：本機核心與本地看板僅基於 Python 3.11+ 標準函式庫與 SQLite（`WAL` + `synchronous=FULL`），僅在程式碼交付時呼叫 Git；可選網路/HTTPS 相依獨立鎖版安裝，不污染本機基線。
+- **先計畫、後執行與中斷冪等還原**：共享、批量共享、回交、Git 整合與還原等關鍵寫入操作，先預覽帶內容雜湊的計畫再執行；遇中斷先核對真實落庫結果，不盲目重放副作用。
+- **不傷無關 WIP 的 Git 底層管線**：`preserve` 在獨立暫存 `GIT_INDEX_FILE` 中為選定路徑建構提交，絕不動你無關的暫存與未提交修改（不跑 `git add -A` 或 `git reset --hard`）；`reconcile` 先在一次性隔離 worktree 中預演合併。
+- **刻意不自動喚醒其他 AI 聊天（設計原則）**：核心不內建收費模型 API、不跑失控的背景 Agent 輪詢群，也絕不背著你給閒置視窗發訊息。什麼時候呼叫模型、花多少額度，始終由你掌控。
+- **誠實的分層證據邊界**：計畫預覽回傳 `effects_executed: false`；儲存檢查點不等於正式交付；瀏覽看板或收到群提醒絕不偽造已讀回執；技術收錄 `received` 始終保留 `project_complete: null`，最終業務驗收權歸你。
+- **防腦裂與憑證保護**：還原副本以唯讀 `standby` 啟動直至顯式單寫者交接；本地看板僅綁 `127.0.0.1` 並執行 Host/Origin/CSRF 校驗與 Windows DPAPI 本機憑證加密；受管 Git 呼叫剝離 `GIT_*` 環境變數並停用 Hooks；預設排除常見金鑰檔案（`.env` / `.key` / `.pem` / `id_rsa` / `credentials.json`）；跨機團隊 `/join` 校驗 Tailscale Serve 私有網路裝置身分。
 
-## 人、AI 與工具如何配合？
+---
 
-![使用者決定方向，治理對話負責協調，專業工作區並行推進，TaskCarry 保留專案記錄](docs/assets/collaboration.zh-TW.svg)
+## 明確的能力邊界（我們不承諾什麼）
 
-獨立的**治理對話**維護專案記憶並複核已接入進展，使用宿主 AI 理解獲准來源、區分有效決定與建議，並呼叫 TaskCarry 工具。你可以選擇讓它兼任專案協調；也繼續直接在原主對話或專業對話中安排工作，不要求所有任務經治理分派。
+- **預設不採集聊天紀錄，不抓取未存檔緩衝**：預設只記錄你與 AI 明確儲存、共享或回交的內容，絕不靜默抓取私聊或編輯器未儲存緩衝；僅在已支援的用戶端中、由你在本地看板依對話明確開啟開關後，才透過對應用戶端的本機回呼 / 對話同步自動儲存開啟後的最近 8 輪完整問答（使用者提問 + AI 最終可見回覆，不回填歷史、排除工具日誌與思考鏈；關閉後立即停止新增，已共享輪次保留可讀）。
+- **不訓練模型，AI 額度完全透明**：核心本身不收費、不訓練模型；你選用的 AI 應用程式仍依各自規則計費，且僅獲准選取的上下文會傳給該應用。
+- **不做多機即時併發雙寫同一個 SQLite**：跨機協作透過 HTTPS MCP 入口或獨立 Git 分支完成，切勿把執行中的 `.taskcarry/state.sqlite3` 放進雲端同步資料夾做多機同時寫入。
+- **API 權限邊界不等於作業系統沙盒**：TaskCarry 在自身 MCP/API 表面嚴格核驗角色、任務與資料範圍；本機檔案與終端權限仍由 AI 應用程式與作業系統控管。
 
-產品按職責分為三層：**Core 內核**提供可驗證的共用操作；**能力層**包含隨包 Skills、專案方法與目前宿主工具；**使用者專案層**保留你的事實、決定、關係、檔案和進度。公共更新保留專案規則與記憶。Core 可以重裝，但恢復專案需要實際狀態、物件、Git 歷史/WIP、素材及能力版本。[三層架構說明](docs/zh-TW/architecture.md)解釋它們如何形成可接續的專案「大腦」。
+---
 
-內核程式、治理方法與專案資料分別管理：更新受支援的內核會沿用原任務與歷史關係；你自己的治理方法可以獨立驗證和採用，不必等待公共發行。
-
-TaskCarry 儲存記錄並執行已支援的本機操作。你保留專案方向、優先順序、業務驗收與對外交付的決定權。工具不需要另設模型 API，也不訓練模型。
-
-例如，軟體已經完成可用模組，實驗暫時暫停，文件還在起草。治理可以先接收軟體階段，再保留另外兩項任務的目前位置。儲存有用的進展，不需要把整個專案標成完成。
-
-## 日常工作怎麼走？
-
-你繼續在原來的專業視窗工作，總控整理決定、依賴關係和最新指引。下面的流程用於將一批穩定的 Git 成果彙入共同專案；一般進度記錄與規則更新不需要每次都交付或合併程式碼。
-
-![推進任務、儲存進度、交付穩定階段、彙入共同專案、更新選定工作區、繼續工作](docs/assets/governance-flow.zh-TW.svg)
-
-1. **在任務對話中工作。** 在分配好的工作區推進實際任務。
-2. **儲存有用的暫停位置。** 暫停時記錄目前位置與選定檔案。
-3. **交出準備好的成果。** 指明穩定版本與它修改的檔案。
-4. **彙入共同專案。** 治理對話檢查計畫，透過工具接收這個階段。
-5. **根據共同進度繼續。** 更新需要這些業務成果的工作區，保全支援範圍內的本機工作，並處理具體衝突。
-
-一個階段被接收，不代表整個任務已經結束；暫停任務也可以繼續暫停。新階段替代舊階段需要明確關係與相符的修改歷史，獨立成果不會因為出現更新的檔案就被丟棄。
-
-<a id="從一個專案開始"></a>
-
-## 安裝或更新 TaskCarry
-
-### 第一次使用 TaskCarry
-
-[取得完整產品套件](START_HERE.md#download)，再依[三步上手手冊](docs/zh-TW/windows-example.md)完成：
-
-1. **開一個專案管家對話。** 把 ZIP 解壓縮到一個空資料夾，按照[資料夾開啟方式與開場提示](docs/zh-TW/windows-example.md#install)開啟一個使用這個資料夾的管家對話。Codex 用 Windows **Ctrl+O** 或 Mac **⌘O（Command+O）** 選擇資料夾，再開啟新對話。
-2. **讓工作對話加入。** 管家會直接給你一段加入提示。你可以從推薦的專案和對話中選，也可以跳過推薦，把提示直接貼到想加入的對話裡。加入後，各個對話都可以在原處繼續工作。以後想加新對話，告訴管家，它會給你提示與貼法。開啟定時治理後，管家會在下次檢查時收錄並告訴你誰加入了。想確認時，直接問「最近有哪些對話加入了？」
-3. **開始工作，讓管家持續跟進。** 看管家整理的專案近況與下一步，回工作對話繼續。建議開啟定時治理，按需要讓管家協助設定 GitHub 私人儲存庫備份、其他 AI 或電腦協作，以及專案移轉。[查看回饋範例](docs/zh-TW/user-feedback-examples.md)。
-
-繼續在原來的工作視窗推進。治理負責專案記憶，是否長期兼任專案協調由你選擇，新增專業視窗可以為零。
-
-### 既有治理
-
-（如果已安裝 TaskCarry、使用其他治理工具或已有治理對話，需要更新或接續，請參閱[更新與接續入口](docs/zh-TW/updating.md)。）入口區分套件更新與既有治理繼承，保留原記錄、設定及未完成工作。
-
-需要你完成宿主操作時，助手只提供目前這一步。具體指令放在[手動後備](docs/zh-TW/manual-setup.md)，每次迭代變更了什麼集中在[本版更新](docs/RELEASE_0.2.0.md#zh-tw)。
-
-<img src="docs/assets/workspace-sidebar-example.png" alt="治理與工作對話的組織範例，專業視窗數量按需決定" width="360">
-
-這是一種組織範例，既有工作對話繼續有效。若它們共用目錄，先檢查活躍寫入者並保全相應 WIP，再安排獨立寫入範圍。
-
-開啟[無人機模擬與治理實例](examples/vision-drone-governance/simulation/README.zh-TW.md)，可以看到零散對話如何協作形成軟體、演算法、硬體工程資料、獨立測試與產品展示。離線介面呈現規則偵測器讀取生成影像的像素，再引導無人機在 9 × 9 的離散二維場景中移動。實例提供共用決定、各角色交付與驗證證據；交付範圍是模擬原型，不包含實體無人機、實飛或訓練後的視覺模型。
-
-## 從本機工作逐步擴充
-
-- **標準本機治理：** 本機 Git、工作台發布/消費、首次完整整輪與恢復演練、官方版本檢查，以及每天兩個或三個原治理視窗時段：一個報告時段加一到兩個吸收時段。宿主缺步明確保留，發現新版先評估再決定安裝。
-- **私有 Git：** 設定自己的遠端儲存庫，儲存選定且已提交的成果。素材參照協助定位檔案，複製、備份與遠端同步仍是明確進行的操作。
-- **其他 AI 工具：** 能在本機啟動自訂 stdio MCP 服務的 AI 工具可以嘗試接入。Codex、WorkBuddy 和執行 Gemini 的 Google Antigravity CLI 已分別完成對應的專案操作。Gemini 網頁透過經授權的 HTTPS 入口，完成過指定專案資料的唯讀試驗。
-- **多電腦：** 協作者將選定成果交到各自分支，整合管家核對後納入共同版本。換裝置時，可先在目標端還原專案、核對進度，再由你決定何時交接主寫。 [操作手冊](docs/zh-TW/remote-and-multicomputer.md)
-
-TaskCarry 使用 Python 3.11+，包含安裝接入、任務交付、治理與恢復四類專案技能。標準上手準備本機 Git，底層一般檔案檢查點繼續提供相容與恢復能力。每個治理範圍使用一份本機狀態與一條接收基線；使用者定義的專案可以連接多個既有來源，保留各自身分。安裝更新的是工具與技能；把已接收的業務成果更新到工作區，是另一項需要檢查計畫的操作。詳見[維護說明](docs/zh-TW/governance-maintenance.md)與[實際能力範圍](docs/RELEASE_BOUNDARIES.md)。
-
-## 文件
+## 文件與參與貢獻
 
 | 指南 | English | 简体中文 | 繁體中文 |
 |---|---|---|---|
-| 手動後備 | [Commands and handoffs](docs/en/manual-setup.md) | [手动后备](docs/zh-CN/manual-setup.md) | [手動後備](docs/zh-TW/manual-setup.md) |
-| 操作手冊 | [Start here](docs/en/windows-example.md) | [从这里开始](docs/zh-CN/windows-example.md) | [從這裡開始](docs/zh-TW/windows-example.md) |
-| 更新與接續 | [Update and continuation](docs/en/updating.md) | [更新与接续](docs/zh-CN/updating.md) | [更新與接續](docs/zh-TW/updating.md) |
-| 使用者回饋範例 | [What users should hear](docs/en/user-feedback-examples.md) | [反馈示例](docs/zh-CN/user-feedback-examples.md) | [回饋範例](docs/zh-TW/user-feedback-examples.md) |
-| 架構 | [How it works](docs/en/architecture.md) | [架构说明](docs/zh-CN/architecture.md) | [架構說明](docs/zh-TW/architecture.md) |
-| 維護 | [Maintain a project](docs/en/governance-maintenance.md) | [维护项目](docs/zh-CN/governance-maintenance.md) | [維護專案](docs/zh-TW/governance-maintenance.md) |
-| 私有 Git 與多電腦 | [Guide](docs/en/remote-and-multicomputer.md) | [说明](docs/zh-CN/remote-and-multicomputer.md) | [說明](docs/zh-TW/remote-and-multicomputer.md) |
+| 快速上手 | [Getting Started](docs/en/getting-started.md) | [快速上手](docs/zh-CN/getting-started.md) | [快速上手](docs/zh-TW/getting-started.md) |
+| 操作手冊 | [Operation Manual](docs/en/operation-manual.md) | [操作手册](docs/zh-CN/operation-manual.md) | [操作手冊](docs/zh-TW/operation-manual.md) |
+| 更新與接續 | [Updating](docs/en/updating.md) | [更新与接续](docs/zh-CN/updating.md) | [更新與接續](docs/zh-TW/updating.md) |
+| 架構說明 | [Architecture](docs/en/architecture.md) | [架构说明](docs/zh-CN/architecture.md) | [架構說明](docs/zh-TW/architecture.md) |
+| 跨機與遠端說明 | [Guide](docs/en/remote-and-multicomputer.md) | [跨机与远端说明](docs/zh-CN/remote-and-multicomputer.md) | [跨機與遠端說明](docs/zh-TW/remote-and-multicomputer.md) |
+| 維護專案 | [Maintenance](docs/en/governance-maintenance.md) | [维护项目](docs/zh-CN/governance-maintenance.md) | [維護專案](docs/zh-TW/governance-maintenance.md) |
 
-[治理閉環如何變得更簡潔](docs/zh-TW/governance-evolution.md)
-
-[CLI / MCP 參考](docs/COMMANDS.md) · [公開技能](skills) · [驗證記錄](docs/RELEASE_0.2.0.md)
-
-## 一起改進
-
-歡迎提問、分享實際情境、改善範例、翻譯或程式碼。可以從 [Issues](https://github.com/bryan123466/taskcarry/issues) 或[參與貢獻](https://github.com/bryan123466/taskcarry/blob/main/CONTRIBUTING.md)開始。分享前請移除私有專案內容；[安全說明](SECURITY.md)介紹哪些資料應保留在自己手中。
+[CLI / MCP 參考](docs/COMMANDS.md) · [公開技能](skills) · [實際能力範圍](docs/RELEASE_BOUNDARIES.md) · [Issues](https://github.com/bryan123466/taskcarry/issues) · [參與貢獻](https://github.com/bryan123466/taskcarry/blob/v0.3.0/CONTRIBUTING.md) · [安全說明](SECURITY.md)
 
 ## 開源授權
 
-公開程式碼、文件、範本與範例採用 [MIT 授權](LICENSE)，包含依條款進行商業複用的權利。自己的專案與資料仍由你管理，使用 TaskCarry 不會使它們公開。相依工具與服務適用各自條款，詳見[授權範圍](LICENSE_SCOPE.md)。
+公開程式碼、文件、範本與範例採用 [MIT 授權](LICENSE)。你的專案與資料歸屬不變；獨立打包版本內附帶的第三方執行期適用各自上游授權，詳見 [LICENSE_SCOPE.md](LICENSE_SCOPE.md)。

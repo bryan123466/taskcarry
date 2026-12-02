@@ -56,13 +56,20 @@ from .transfer_contracts import DESCRIPTIONS as TRANSFER_DESCRIPTIONS
 DESCRIPTIONS.update(TRANSFER_DESCRIPTIONS)
 from .discovery_contracts import DESCRIPTIONS as DISCOVERY_DESCRIPTIONS
 DESCRIPTIONS.update(DISCOVERY_DESCRIPTIONS)
+from .worker_tools import DESCRIPTIONS as WORKER_DESCRIPTIONS
+DESCRIPTIONS.update(WORKER_DESCRIPTIONS)
+from .exchange_contracts import DESCRIPTIONS as EXCHANGE_DESCRIPTIONS, OFFLINE_ACTIONS
+DESCRIPTIONS.update(EXCHANGE_DESCRIPTIONS)
 
 
-def tools_list():
+def tools_list(caller=None, offline=False):
+    from .worker_channel import allowed_tools
+    from .worker_tools import READ_ACTIONS
     return [{"name": "taskcarry_" + action, "description": DESCRIPTIONS[action], "inputSchema": definition,
-             "annotations": {"readOnlyHint": action in {"status", "agenda", "doctor", "identify", "context", "schedule_plan", "update_check"},
+             "annotations": {"readOnlyHint": action in READ_ACTIONS or action in {"schedule_plan", "update_check"},
                              "openWorldHint": action in {"codex", "update_check"}}}
-            for action, definition in SCHEMAS.items()]
+            for action, definition in SCHEMAS.items()
+            if (action in OFFLINE_ACTIONS if offline else caller is None or action in allowed_tools(caller))]
 
 
 def rpc_error(request_id, code, message):
@@ -70,10 +77,12 @@ def rpc_error(request_id, code, message):
 
 
 class Server:
-    def __init__(self, project, invoke=None):
+    def __init__(self, project, invoke=None, caller=None, offline=False):
         self.project = Path(project).resolve()
         self.initialized = False
         self.invoke = invoke
+        self.caller = caller
+        self.offline = offline
 
     def handle(self, request):
         if not isinstance(request, dict):
@@ -100,6 +109,11 @@ class Server:
                       "capabilities": {"tools": {"listChanged": False}},
                       "serverInfo": {"name": "taskcarry", "version": __version__},
                       "instructions": "Project root is fixed by server startup. Use exact task and file evidence. Plan before execute. Tool availability is not permission to expand user scope."}
+            if self.caller is not None and self.caller.role_ceiling == 'worker' and not self.offline:
+                result["instructions"] += (
+                    " When the user returns to this project's work in chat, use taskcarry_worker_brief to check "
+                    "the current assignment and relevant shared updates. Open changed revisions before acting. "
+                    "The user's ordinary project request is sufficient; keep idle chats idle.")
         elif method == "ping":
             result = {}
         elif not self.initialized:
@@ -107,7 +121,7 @@ class Server:
         elif method == "tools/list":
             if params.get("cursor"):
                 return rpc_error(request_id, -32602, "This server has no paginated tool cursor")
-            result = {"tools": tools_list()}
+            result = {"tools": tools_list(self.caller, self.offline)}
         elif method == "tools/call":
             name = params.get("name")
             if not isinstance(name, str) or name not in {"taskcarry_" + a for a in SCHEMAS}:
@@ -120,13 +134,18 @@ class Server:
                 return rpc_error(request_id, -32602, str(exc))
             try:
                 invoke = self.invoke
+                if self.offline:
+                    from .exchange_contracts import offline_invoke
+                    invoke = offline_invoke
                 if invoke is None:
                     from .api import invoke
-                output = {"ok": True, "result": invoke(self.project, action, arguments)}
+                value = (invoke(self.project, action, arguments, caller=self.caller)
+                         if self.caller is not None else invoke(self.project, action, arguments))
+                output = {"ok": True, "result": value}
                 failed = False
             except Exception as exc:
                 output, failed = envelope_error(exc), True
-            result = {"content": [{"type": "text", "text": json.dumps(output, ensure_ascii=False)}], "isError": failed}
+            result = {"content": [{"type": "text", "text": json.dumps(output, ensure_ascii=False, separators=(',', ':'))}], "isError": failed}
             if version_supports_structured(self):
                 result["structuredContent"] = output
         else:
@@ -140,10 +159,10 @@ def version_supports_structured(server):
     return getattr(server, "protocol", "") in {"2025-06-18", "2025-11-25"}
 
 
-def serve(project, stdin=None, stdout=None):
+def serve(project, stdin=None, stdout=None, caller=None, offline=False):
     input_stream = stdin or sys.stdin
     output_stream = stdout or sys.stdout
-    server = Server(project)
+    server = Server(project, caller=caller, offline=offline)
     while True:
         line = input_stream.readline(MAX_LINE_BYTES + 1)
         if not line:

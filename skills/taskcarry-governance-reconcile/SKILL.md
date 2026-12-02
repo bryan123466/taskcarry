@@ -5,6 +5,17 @@ description: Give a read-only takeover briefing for an existing project (接手�
 
 # Governance reconciliation / 治理接收
 
+If the user asks for a fresh window for an existing worker, give them a [filled-in same-role invitation](../taskcarry-project-setup/references/onboarding.md#switch-a-worker-to-a-fresh-chat-in-the-same-workspace). Read the current assignment, stopping point and exact relevant source revisions before handing it over.
+
+Use [conditional project experience](../taskcarry-task-delivery/references/conditional-experience.md)
+when a relevant experience or feedback changed. Review the exact revision,
+current decisions and actual evidence. Project promotion and local pause are
+explicit scoped plans; feedback alone must not stop a task. Include the resulting
+reason and current version in the ordinary project update. Unchanged history
+is not a new backlog, and this method does not require another schedule.
+
+For a configured governor/worker channel, use the [member workflow](../taskcarry-task-delivery/references/worker-channel.md) and `worker_brief` pending handbacks. Read exact shared source revisions, then record `worker_disposition` for that exact handback version. A review draft may be submitted before finalization. Publishing it needs no additional governor approval within previously granted sharing scope. Keep pending work until actually handled; earlier received revisions cannot close later drafts. Update affected project views and share the resulting decision sources; only their actual authors report readback. The same bounded method works in a manual or user-enabled scheduled turn; never launch other AI chats merely to make validation pass. This supplements the legacy stage/reconcile workflow below.
+
 When the user asks to take over an existing project, understand where it stands, or report what to do next, start with the [project assessment](references/daily-governance.md#read-only-project-takeover). Follow the intent in the user's own words. Use the selected project's evidence and deliver the briefing in this chat. Assess before onboarding, starting a cycle, join intake or scheduled reconciliation. A request only to assess remains read-only; an explicit request to migrate or take over integration also uses the [authorized migration route](references/daily-governance.md#authorized-project-migration). Carry forward authorization already given in the current session.
 
 On each scheduled progress review or report, or when asked about new chats, follow [join intake](references/daily-governance.md#pick-up-chats-that-joined-this-project). An invited working chat leaves a receipt in this project. Review it once, record intake and include the role and next step in the next delivered report.

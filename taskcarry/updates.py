@@ -232,6 +232,17 @@ class Updates(Core):
         source = self.store.get('update_sources', 'official')
         if source is None:
             raise GovernanceError('UPDATE_SOURCE_MISSING', 'Register the official source and current identity first.')
+        return self._check_official(source, channel)
+
+    def check_running_release(self):
+        """Inspect the stable channel without registering or modifying this project."""
+        recorded = self.store.get('update_sources', 'official') or {}
+        same_version = recorded.get('current_version') == __version__
+        current = {'channel': 'stable', 'revision': recorded.get('revision'), 'current_version': __version__,
+                   'current_artifacts': recorded.get('current_artifacts', []) if same_version else []}
+        return self._check_official(current, 'stable')
+
+    def _check_official(self, source, channel):
         channel = channel or source['channel']
         if channel not in ('rc', 'stable'):
             raise GovernanceError('INVALID_ARGUMENT', 'channel must be rc or stable.')

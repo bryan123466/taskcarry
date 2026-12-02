@@ -5,7 +5,7 @@ from .store import GovernanceError
 from .contracts import action_schema, validate
 
 
-def invoke(project, action, arguments=None):
+def invoke(project, action, arguments=None, *, caller=None):
     args = {} if arguments is None else arguments
     if not isinstance(args, dict):
         raise GovernanceError("INVALID_ARGUMENT", "Arguments must be a JSON object")
@@ -13,6 +13,13 @@ def invoke(project, action, arguments=None):
         validate(args, action_schema(action, allow_fault=True))
     except (ValueError, KeyError) as exc:
         raise GovernanceError("INVALID_ARGUMENT", str(exc)) from exc
+    from .worker_tools import SCHEMAS as WORKER_SCHEMAS
+    if caller is not None or action in WORKER_SCHEMAS:
+        from .worker_channel import WorkerChannel
+        return WorkerChannel(project, caller).invoke(action, args)
+    if action == 'endpoint':
+        from .exchange_endpoint import ExchangeEndpoint
+        return ExchangeEndpoint(project).invoke(**args)
     if action == "init":
         return Core.initialize(project, **args)
     if action == "identify":

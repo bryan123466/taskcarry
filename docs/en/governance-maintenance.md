@@ -1,5 +1,7 @@
 # Keep governance current while work continues
 
+[Quick start](getting-started.md) · [Operation manual](operation-manual.md) · [Updating and continuation](updating.md)
+
 [简体中文](../zh-CN/governance-maintenance.md) · [繁體中文](../zh-TW/governance-maintenance.md)
 
 TaskCarry keeps project records in the control directory while the installed toolkit provides the operations that use them. Updating the toolkit should help the next session continue the same work. It should not create a new project, resubmit past results, or merge business branches simply to refresh a Skill.

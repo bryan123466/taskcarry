@@ -10,7 +10,7 @@
 
 # Feedback examples: from scattered chats to shared project memory
 
-[Three-step guide](windows-example.md) · [Drone governance example](../../examples/vision-drone-governance/README.md) · [Three layers](architecture.md) · [简体中文](../zh-CN/user-feedback-examples.md) · [繁體中文](../zh-TW/user-feedback-examples.md)
+[Three-step guide](getting-started.md) · [Drone governance example](../../examples/vision-drone-governance/README.md) · [Three layers](architecture.md) · [简体中文](../zh-CN/user-feedback-examples.md) · [繁體中文](../zh-TW/user-feedback-examples.md)
 
 These examples use a vision-based obstacle-avoidance drone project. Software, algorithm and hardware work already exists in separate chats. Governance connects it to shared decisions, adding product and communications responsibilities only where useful.
 
@@ -152,4 +152,4 @@ This is an **expected feedback example**. Suppose the original algorithm chat re
 
 An actual report needs evidence that the old writer stopped, the new window's native reading receipts, and its continued outputs. Creating a new chat alone is not successful continuation. This preserves project work; it does not claim to repair Codex compaction or chat failures.
 
-[Return to the three-step guide](windows-example.md) · [Update and continuation](updating.md) · [Separate example and actual evidence scope](../../examples/vision-drone-governance/README.md)
+[Return to the three-step guide](getting-started.md) · [Update and continuation](updating.md) · [Separate example and actual evidence scope](../../examples/vision-drone-governance/README.md)

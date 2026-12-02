@@ -77,7 +77,7 @@ class CodexAdapterTests(AdapterFixture):
         self.patch = mock.patch.object(codex_host, '_Process', side_effect=process)
         self.patch.start()
         self.addCleanup(self.patch.stop)
-        self.host = codex_host.CodexHost(sys.executable, str(self.root), timeout=2, max_bytes=8192)
+        self.host = codex_host.CodexHost(sys.executable, str(self.root), max_bytes=8192)
 
     def test_handshake_page_scope_and_no_mutating_method(self):
         result = self.host.list_threads(limit=1, cursor='opaque', archived=True)
@@ -110,7 +110,10 @@ class CodexAdapterTests(AdapterFixture):
         self.assertFalse((self.root / 'calls').exists())
 
     def test_timeout_output_invalid_protocol_and_original_error(self):
-        for mode, expected in [('hang', 'HOST_TIMEOUT'), ('oversize', 'HOST_OUTPUT_LIMIT'),
+        (self.root / 'mode').write_text('hang')
+        with mock.patch.object(self.host, 'timeout', 2):
+            self.code('HOST_TIMEOUT', self.host.capabilities)
+        for mode, expected in [('oversize', 'HOST_OUTPUT_LIMIT'),
                                ('stderr', 'HOST_OUTPUT_LIMIT'), ('malformed', 'HOST_PROTOCOL_ERROR')]:
             with self.subTest(mode=mode):
                 (self.root / 'mode').write_text(mode)

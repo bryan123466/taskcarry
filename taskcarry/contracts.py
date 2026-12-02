@@ -86,6 +86,10 @@ from .transfer_contracts import SCHEMAS as TRANSFER_SCHEMAS
 SCHEMAS.update(TRANSFER_SCHEMAS)
 from .discovery_contracts import SCHEMAS as DISCOVERY_SCHEMAS
 SCHEMAS.update(DISCOVERY_SCHEMAS)
+from .worker_tools import SCHEMAS as WORKER_SCHEMAS
+SCHEMAS.update(WORKER_SCHEMAS)
+from .exchange_contracts import SCHEMAS as EXCHANGE_SCHEMAS
+SCHEMAS.update(EXCHANGE_SCHEMAS)
 
 # Missing profile retains the legacy receipt contract. New complete setup must
 # explicitly choose its versioned coverage rather than relabel old acceptance.

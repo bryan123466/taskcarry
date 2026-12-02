@@ -1,59 +1,87 @@
-<a id="update-in-your-existing-governance-chat"></a>
+# Updating and Continuation
 
-<a id="update-an-existing-taskcarry-installation"></a>
-<a id="send-this-to-your-governance-chat"></a>
-<a id="what-happens-during-an-update"></a>
-<a id="if-you-stop-partway-through"></a>
-<a id="further-details"></a>
+Already running an earlier version of TaskCarry (such as `v0.2.0`), moving to a new computer, or picking up after a compacted chat? Follow this guide — **your existing tasks, revision history, and custom rules stay intact.**
 
-# Update or continue your existing governance
+---
 
-[First installation](windows-example.md) · [Maintenance](governance-maintenance.md) · [Technical contracts](../GOVERNANCE_API.md)
+## 1. Check First, Upgrade Only When Ready
 
-## Identify what you already have
+TaskCarry strictly separates **checking for a release** from **installing it** — checking never overwrites your live setup, and offline checks report as unverified rather than falsely claiming you're up to date.
 
-| Current situation | Continuation |
-|---|---|
-| TaskCarry is installed | Retain the original governance home, tasks and history. Assess the package, methods and project rules; update only applicable parts. |
-| Another governance tool is in use | First inspect its rules, decisions, tasks and saving methods read-only, then confirm what to connect to TaskCarry. Preserve that tool and its data. Inheriting material does not upgrade, uninstall or automatically migrate the other system. |
-| You only have a governance chat | Retain effective decisions and unfinished work while completing actual work locations, project memory, local saving and tool connections. Do not ask for the whole history again. If a separate governance directory is needed, retain the original conversation as a source. |
+Two ways to check for a new official release:
+- **In the Local Board (one click):** Open Local Board → **`Local tools → Check for Updates`** to compare your running version against official GitHub Releases on demand;
+- **In your Manager Chat:** Return to your existing **Manager Chat** and say:
+  > **"Check if a newer TaskCarry release is available and help me assess whether to upgrade."**
 
-If unsure, send this in the original governance chat:
+---
 
-> Inspect our existing governance, tools and project work. Determine whether we need a TaskCarry update, continuation from another governance tool, or completed setup for an existing governance chat. Preserve effective rules, decisions, tasks, history and unfinished work without reinitializing an existing project. Follow the TaskCarry onboarding method you read, propose the smallest necessary continuation plan, guide the remaining steps and report actual results.
+## 2. Smooth Upgrade from an Earlier Version (e.g., `v0.2.0` → `v0.3.0`)
 
-If you have a governance chat but no product, first obtain the package using the [first-installation folder preparation](windows-example.md). Governance reads the product entry under toolkit in its current working directory. If several state sources may apply, explain the difference before choosing; do not create another store to hide an unclear binding.
+Always upgrade **inside your original Manager Chat** — do not spin up a second manager:
 
-## Continue from another tool or an existing governance chat
+1. **Download into a fresh version folder:** Grab the official release archive from GitHub Releases and extract it into a **new, separate folder** (keep the older folder untouched until verification finishes).
+2. **Ask your original Manager Chat to guide the upgrade:** Send the extracted path to your **Manager Chat**:
+   > **"I downloaded the new TaskCarry package at `[new package path]`. Please assess and smoothly upgrade this project while preserving my custom rules and history."**
+3. **Review the plan & build an isolated runtime (including board launcher & chat hooks):**
+   - Your Manager Chat verifies package checksums, prepares an isolated new runtime alongside the old one, and previews any diffs against your customized skills, rules, or configs so you approve before anything changes;
+   - Also have your Manager Chat verify that your **desktop Local Board launcher (`taskcarry-board.exe` shortcut) and per-workspace chat callback hooks** point to the newly adopted version folder so existing roles, bound chats, and sharing toggles carry forward cleanly *(if upgrading from an early single-turn preview, the previously shared turn carries over and rolls up to the latest 8 turns going forward)*.
+4. **Fully restart affected AI apps & verify loaded versions:**
+   - **Fully restart the AI apps** hosting your Manager Chat and working chats (on Windows, quit completely from the bottom-right system tray before reopening; on macOS, use `⌘+Q` to quit and reopen);
+   - Return to the original chats and ask: *"Verify the TaskCarry version you actually loaded and confirm my existing tasks and shared sources are intact."*
+   - *Note:* Installing a new package does not automatically hot-swap already-open chats — **always confirm the version reported back after a full restart.**
 
-Confirm the project and permitted reading scope before inheriting sourced goals, outputs, decisions, responsibilities and stopping points. State actual tool access and history coverage. When information needs transferring from an old window, provide the smallest handover prompt.
+### Upgrading a Multi-Computer Team
+1. **Upgrade the host computer (Machine A) first:** Complete the 4 steps above on Machine A and confirm both your Manager Chat and Local Board read existing tasks and revisions cleanly.
+2. **Smoothly upgrade the second computer (Machine B / C):**
+   - Extract the same new unified package on Machine B / C into a **new, separate folder** (do not overwrite the older package folder);
+   - Return to **any connected working chat on that computer**, send it the new package path, and say: **"I downloaded the new TaskCarry package at `[new package path]`. Please inspect it and smoothly upgrade this machine's member connection and chat callbacks while keeping my existing role, session, credentials, and config scope."**
+   - **Fully restart the affected AI app once** and verify the loaded version — your existing member credentials, submitted deliverables, bound session, and Machine A's Local Board sharing toggle all stay intact, with **no need** to request a new `/join` invite from Machine A.
 
-Governance then completes local Git, real work locations, connections to the same governance source, a first cycle, recovery verification and daily original-chat scheduling through the three-step method. TaskCarry package updates do not control the other tool. Any cross-system migration, deactivation or replacement needs its own concrete plan.
+---
 
-## Already installed TaskCarry: update in the original governance chat
+<a id="move-project"></a>
 
-Keep the original governance home and chat. To maintain TaskCarry, send:
+## 3. Moving to a New Computer or Recovering After an OS Reinstall
 
-> Check the registered official release source using my selected channel. If I supplied a package, verify its exact identity. Compare its notes with the actual runtime, installed Skills/methods and my project rules; explain applicable changes, compatibility and the smallest useful update. A discovered release is not permission to install it.
->
-> Within my authorized update scope, preserve original control/source identities, tasks, checkpoints, facts, decisions, chats, custom configuration, Git index and unfinished work. Prepare an independent candidate runtime for a package change and retain a recoverable old installation. Preview exact managed-file/configuration changes; preserve customizations and verify every affected native connection.
->
-> Evaluate the complete_governance profile complete_v1 against existing evidence. Retain earlier acceptance records with their original meaning; do not relabel them as the new profile. Reuse applicable evidence and complete the missing identity, sources, workbench consumption, first cycle, recovery rehearsal and daily-slot configuration checks. For legacy local-path identity, show an explicit identity plan before adoption, preserving its source alias and records. Do not initialize another control or merge business branches to refresh memory.
->
-> Before changing schedules, retain existing valid bindings and review the exact one-report plus one-or-two-absorption arrangement with me; do not create duplicates. Natural triggering, original-chat AI execution and actual report delivery remain separately verified. After interruption inspect existing effects and finish only missing steps. Report what changed, what remains usable, verification results, exclusions and the next necessary action.
+1. **Keep verified backups beforehand** (a private Git remote is the easiest day-to-day safety net — see [Operation Manual · Advanced 1](operation-manual.md#advanced-1-most-recommended-long-running-project-hardening-scheduled-sweeps-private-git-backup--restore-drill)).
+2. **Restore into a blank folder (this project's sole ledger) in read-only `standby`:**
+   - First follow **[Getting Started · Path A (Steps 1–2)](getting-started.md#path-a-start--manage-projects-on-your-computer-3-steps)** on the new computer to unzip the latest TaskCarry package into a **fixed folder (shared toolkit — note its path)**, then create a **blank folder (this project's sole ledger)** and start a new chat on that folder in your AI app;
+   - Do **not** initialize a blank project — tell that fresh chat: **"I downloaded TaskCarry at `[package path]`. Please follow the instructions inside to install the runtime, then restore my existing project into read-only `standby` from my private Git remote (or backup archive at `[backup path]`) instead of creating a new ledger."**
+   - To prevent split-brain writes across two computers, restored replicas **boot in read-only `standby` by default** so you can inspect your history safely first.
+3. **Confirm data, then complete single-writer handoff directly:**
+   - Once you verify your tasks, shared revisions, and project lessons are intact, tell the new computer's Manager Chat: **"History is verified — complete the single-writer handoff so this computer takes over."**
+   - **If the old computer is dead, wiped, or retired:** You do not need to touch it at all — finish the handoff on the new machine and re-enable any cross-machine entries or Feishu alerts from the new Manager Chat.
+   - **If the old computer will come back online later (preventing stale writes):**
+     1. **Cut off old access from the new PC first:** Have the new Manager Chat disable or reissue any old remote member credentials and remote entries;
+     2. **Disable this project's old entries & MCP on the old PC once booted:**
+        - **No need to shut down your Tailscale app itself** (other Tailscale services stay unaffected) — only stop this project's old remote forwarding entry and any old host-level scheduled sweeps;
+        - If Windows Feishu alerts were enabled on the old PC, remember the notifier runs as a **separate background process independent of MCP** — open the old project's Local Board → `Local tools → Feishu group alerts → Disable & clear credentials` (or have the old Manager Chat stop it);
+        - Disconnect this project's old MCP entry on the old PC (ask the old Manager Chat to confirm migration and disable its MCP config, or manually disable/remove the old TaskCarry MCP entry in your AI app settings);
+        - Finally, **archive the old Manager Chat** and rename the old governance folder (e.g., append `-archived`) so you never accidentally write to it again.
 
-Governance checks the registered official channel during its routine. Offline means remote status is unknown; unchanged content requires no repeated maintenance. Stable and release-candidate channels follow your explicit selection. Same-version packages with different hashes require identity review.
+---
 
-Core updates, capability/method updates and user-project decisions are separate responsibilities. Public release, local installation, managed-file publication and a running host loading them are different receipts.
+## 4. Continuing When a Chat Compacts, Crashes, or You Switch AI Apps
 
-To resume: **“Continue the original TaskCarry update; verify already completed effects and finish the remaining plan.”** Read [release details](../RELEASE_0.2.0.md) for version differences, [feedback examples](user-feedback-examples.md) for expected results, and [manual fallback](manual-setup.md) only for the blocked step.
+> **When should you proactively start a fresh chat?** While working along one steady stream, you don't need to restart chats out of fear of compaction — your checkpoints, exact revisions, and project lessons stay safe in the ledger. However, if a long chat becomes **noticeably sluggish, repeats the same mistake twice, or you're pivoting to a major new phase**, switch cleanly to a fresh window below — **no need to message the sluggish old chat for a handoff essay** (saved checkpoints, shared revisions, and any enabled recent 8 turns carry straight over; just make sure any last-minute local file edit is saved to disk).
 
-## Verify continuity during an update
+**Never reinstall TaskCarry or reset your project ledger just because a chat window hit compaction or broke — hand the role straight to a fresh chat:**
 
-Ask the original governance chat to verify existing tasks, decisions, sources and the latest checkpoint. In an independent candidate environment with authorized state copies, exercise project backup, manifest verification and restoration into a separate directory. Check selected artifacts and historical relationships; keep the restored replica in standby. If an explicit index upgrade is needed, verify preservation of original evidence. Users do not need to edit database markers or initialize another project.
+### Case 1: A Working Chat Gets Sluggish, Compacts, Crashes, or You Want a Different AI (3-Step Handoff)
 
-Evaluate governance methods, project rules and the Core package separately. If a candidate is unsuitable, keep the verified runtime combination and name affected capabilities and next conditions. Unrelated governance improvements and specialist work can continue. Report package installation, managed configuration, native loading and actual local resolution separately. Rollback must retain facts added after switching; do not overwrite current records with an old database.
+1. **Ask your Manager Chat for a continuation invite:**
+   - Tell your **Manager Chat**: *"Please continue `[task name / role]` in a fresh chat, keeping the original working folder and task — give me a continuation invite."*
+   - Your Manager Chat generates a short continuation invite carrying the original working folder, role and task, current workbench, latest checkpoint, and upcoming deliverable IDs/revisions (or a `/join` invite for a remote role).
+2. **Open a fresh chat on the original working folder and paste the invite:**
+   - Start a fresh chat on the **original working folder** and paste the invite right in — **when that app already has the MCP connection loaded, no reconfigure or restart is needed** *(if switching to an AI app or computer not yet connected to this project, follow the normal one-time onboarding flow: see **[Getting Started · Connect Working Chats](getting-started.md#step-3-fully-restart-once-to-activate--connect-your-working-chats)** and **[MCP Activation Steps](operation-manual.md#3-activating-mcp-after-setup--permission-guidance)** for a new local app, or **[Getting Started · Path B](getting-started.md#path-b-join-an-existing-team-project-on-another-computer)** for another computer)*.
+3. **10-second check & route future workbenches to the new chat:**
+   - Once the new chat confirms its role, last saved progress, latest shared revisions, and next step, have your Manager Chat point future workbenches to that new chat — handoff is done.
+   - **No need to message the old chat or revoke the role:** archive it or keep it for reference *(only revoke old credentials via `membership_inactive` when retiring a remote computer)*.
 
-## What happens when a release is available
+> *Verification note: This 3-step same-role fresh-chat continuation has been live-verified on Codex Desktop.*
 
-Governance explains the value for this project and prepares a concrete plan, then offers maintenance now, a later window or skipping this candidate. After confirmation it retains project memory and original work chats, verifying installation and native loading separately. See the [RC8 maintenance supplement](core-update-maintenance.md) for the procedure and a prompt for existing governance.
+### Case 2: What If the Manager Chat Itself Compacts or Won't Open?
+- **Replacing the Manager Chat on the same computer:** Start a fresh chat on your original project ledger folder in your AI app, and say: **"The previous Manager Chat is unavailable. Read the existing TaskCarry state and task history in this folder and take over as this project's Manager Chat without re-initializing over the existing database."** If you had scheduled sweeps attached to the old Manager Chat, disable them so they don't duplicate, and **archive the old Manager Chat**.
+- **If the entire host computer died:** Follow **[Section 3](#3-moving-to-a-new-computer-or-recovering-after-an-os-reinstall)** to restore from backup on your new computer and complete single-writer handoff.
+
+Need status definitions or troubleshooting? See the **[Operation Manual](operation-manual.md)**.

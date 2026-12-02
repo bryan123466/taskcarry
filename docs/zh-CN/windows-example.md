@@ -29,27 +29,29 @@
 
 # TaskCarry 三步上手
 
+[快速上手](getting-started.md) · [操作手册](operation-manual.md) · [更新与接续](updating.md)
+
 [更新与接续](updating.md) · [手动后备](manual-setup.md) · [反馈示例](user-feedback-examples.md) · [无人机项目实例](../../examples/vision-drone-governance/README.md) · [English](../en/windows-example.md) · [繁體中文](../zh-TW/windows-example.md)
 
 你在原来的 AI 对话里继续写代码、做设计、整理资料。另开一个「项目管家」对话，让它帮你了解各项工作做到哪里、衔接不同对话的成果，并找回之前的决定和经验。已有管家或正在升级，请从[更新与接续](updating.md)进入。
 
 ## 1. 解压 TaskCarry，开一个管家对话
 
-**① 解压。** 把下载的 ZIP 解压到一个空文件夹，比如 D 盘里新建的文件夹。
+**① 解压工具包。** 把 ZIP 解压到一个固定位置，记下工具包路径。这台电脑上的其他项目也可以用同一份。
 
-**② 开一个管家对话。** 按你使用的工具，选择刚才解压到的文件夹，新开一个使用这个文件夹的对话。这个对话就是项目管家。
+**② 打开项目的管家文件夹。** 在工具包之外为本项目新建一个空白文件夹，按下表用 AI 打开它并新建对话。项目记录保存在这里。
 
 | 你使用的工具 | 怎么打开 |
 |---|---|
-| **Codex 桌面版** | Windows 按 **Ctrl+O**，Mac 按 **⌘O（Command+O）**，选择解压文件夹，再新开一个使用这个文件夹的对话。 |
-| **WorkBuddy** | 点击「新建任务」，在输入框下方设置「工作目录」，选择解压文件夹，再发送下面的开场提示。 |
-| **Claude Code（CC，桌面版）** | 在 Claude 桌面应用中切换到 **Code**，新建本地会话，选择解压文件夹。 |
-| **Claude Code（CC）／Gemini CLI／Kimi Code CLI（终端版）** | 在 Windows PowerShell 或 Mac 终端里，先运行 `cd "解压文件夹的完整路径"`。再按所用工具运行对应命令：CC 用 `claude`，Gemini CLI 用 `gemini`，Kimi Code CLI 用 `kimi`。 |
+| **Codex 桌面版** | Windows 按 **Ctrl+O**，Mac 按 **⌘O（Command+O）**，选择管家文件夹，再新开一个使用这个文件夹的对话。 |
+| **WorkBuddy** | 点击「新建任务」，在输入框下方设置「工作目录」，选择管家文件夹，再发送下面的开场提示。 |
+| **Claude Code（CC，桌面版）** | 在 Claude 桌面应用中切换到 **Code**，新建本地会话，选择管家文件夹。 |
+| **Claude Code（CC）／Gemini CLI／Kimi Code CLI（终端版）** | 在 Windows PowerShell 或 Mac 终端里，先运行 `cd "管家文件夹的完整路径"`。再按所用工具运行对应命令：CC 用 `claude`，Gemini CLI 用 `gemini`，Kimi Code CLI 用 `kimi`。 |
 | **DeepSeek／GLM（通过 CC 或 WorkBuddy 使用）** | 已在 CC 中配置好模型的，按上面的 CC 方式打开。在 WorkBuddy 中使用这些模型的，按 WorkBuddy 方式打开。 |
 
-**③ 把这段话贴给新对话。**
+**③ 发送开场提示。** 把方括号换成实际的工具包路径。
 
-> 请在这个文件夹里找到 TaskCarry 的使用说明，帮我设好项目管家。如果这里已经有管家，就从原处接续。你可以根据我同意查看的对话标题推荐项目和对话，也可以由我自己挑。请直接给我一段加入提示，让我贴给想纳入的工作对话。只读我选择分享的工作内容。
+> TaskCarry 在「[安装包解压路径]」。请读里面的 START_HERE.md，用当前文件夹建立这个项目的管家，给我一段可以发给工作对话的加入提示。
 
 管家会按包内说明完成安装和设置，再给你加入提示。你可以从它推荐的项目和对话中选，也可以直接说「给我加入提示，对话我自己挑」。需要你点击或确认时，管家会告诉你怎么做。
 

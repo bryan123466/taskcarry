@@ -10,7 +10,7 @@
 
 # 用户反馈示例：从零散对话到共同项目记忆
 
-[三步操作手册](windows-example.md) · [无人机治理实例](../../examples/vision-drone-governance/README.md) · [三层架构](architecture.md) · [English](../en/user-feedback-examples.md) · [繁體中文](../zh-TW/user-feedback-examples.md)
+[三步操作手册](getting-started.md) · [无人机治理实例](../../examples/vision-drone-governance/README.md) · [三层架构](architecture.md) · [English](../en/user-feedback-examples.md) · [繁體中文](../zh-TW/user-feedback-examples.md)
 
 下面用“图像识别避障无人机”说明各阶段应收到什么反馈。你之前已经分别讨论软件、算法和硬件，接入后希望这些工作依据相同决定继续推进，并按需要增加产品与推广职责。
 
@@ -152,4 +152,4 @@
 
 实际报告必须分别给出旧写入者停止的依据、新窗口原生读取回执和继续完成的产物；单纯创建新聊天不代表接续成功。这项能力保留项目工作，不声称修复 Codex 自身的压缩或聊天故障。
 
-[回到三步手册](windows-example.md) · [更新与接续入口](updating.md) · [独立实例及实际证据范围](../../examples/vision-drone-governance/README.md)
+[回到三步手册](getting-started.md) · [更新与接续入口](updating.md) · [独立实例及实际证据范围](../../examples/vision-drone-governance/README.md)

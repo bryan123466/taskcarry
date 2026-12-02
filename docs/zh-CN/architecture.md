@@ -1,6 +1,6 @@
 # Core、能力层与用户项目层如何一起工作
 
-[首页](../../README.zh-CN.md) · [三步上手](windows-example.md) · [恢复与多电脑](remote-and-multicomputer.md) · [English](../en/architecture.md) · [繁體中文](../zh-TW/architecture.md)
+[首页](../../README.zh-CN.md) · [三步上手](getting-started.md) · [恢复与多电脑](remote-and-multicomputer.md) · [English](../en/architecture.md) · [繁體中文](../zh-TW/architecture.md) · [操作手册](operation-manual.md)
 
 TaskCarry 让现有 AI 对话中的工作形成持续的项目治理。总控利用你正在使用的 AI 理解授权来源，维护可追溯事实和决定，把共同进度与规则送回相关工作台，并核对保存与恢复能力。Core 提供可靠操作与记录；AI 负责理解和判断；你决定项目方向、业务验收及授权边界。治理可以兼任项目协调，但不是你分派每件工作的必经入口。
 
@@ -13,6 +13,14 @@ TaskCarry 让现有 AI 对话中的工作形成持续的项目治理。总控利
 | **用户项目层：治理什么** | 项目身份、来源路由、事实与判断、任务/决定/关系、数据库与对象、工作区 Git 历史和 WIP、材料及备份覆盖、工作台 view 和实际回执。 | 这是不能只靠重新下载产品恢复的部分。按明确范围保存一致状态、对象、Git 分层和必要材料；标出未包含内容。 |
 
 同一份产品可以服务完全不同的项目。公共更新是共享工具或方法的候选改进；你的治理根据兼容性、实际问题和风险判断是否需要采用，保留项目规则与记忆。发现官方版本、形成修正记录、实际安装和宿主加载是不同阶段。AI 模型与平台账户由你的宿主提供，TaskCarry 不训练模型，也不要求另购模型 API。
+
+## 工作者怎样连接同一个项目
+
+管家在项目主机维护唯一权威 SQLite 账本。本机可走 stdio。Codex 可使用项目配置，Antigravity 可使用工作区的 `.agents/mcp_config.json`。另一台电脑通过私网 Tailscale Serve 的 `/join` 领取邀请，再使用返回的 `/mcp` 连接与在线主机协作。网页 AI 可使用单独授权的公网 Funnel `/mcp`。每次调用均由服务端核对项目、岗位和分派动作。
+
+管家维护一份短简报，编写目标约两页、8 KiB，附原件和历史版次指针。工作者可用 `taskcarry_member_lookup` 按显示名找队友。讨论纪要支持讨论中（`open`）、已定案（`resolved`，关联决定）和已归档（`archived`）。读取时按受众筛选条目。
+
+每段对话的原文共享默认关闭。开启后，Codex、WorkBuddy 通过 Stop 回调，Antigravity 通过本机会话同步，保留最近 **8 轮完整问答（用户提问 + AI 最终可见回复）**。从下一轮符合条件的问答开始，排除工具日志与推理过程。关闭后，已共享轮次仍可读。本机看板通过回环地址以只读方式查询 SQLite；用户可在本机设置里管理对话共享和 Windows 飞书提醒。TaskCarry 自身调用模型 0 次，AI 工作由用户对话或另行设置的宿主定时任务触发。
 
 ## 一个“大脑”如何吸收多个窗口的推进
 

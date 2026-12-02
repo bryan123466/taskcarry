@@ -136,7 +136,8 @@ def planned_files(root, server_name="taskcarry", binding=None):
             f"- Workspace: {quote(binding['workspace'])}\n"
             "Read the shared workbench routing entry using the original, verified chat ID.\n"
             "Keep each chat's task, checkpoint and consumption evidence separate. Never select the first route when identity is unknown.\n"
-            "Host trust/reload and native doctor/status must be verified in each active chat.\n"
+            f"{codex_trust_step(binding['target'])}\n"
+            "Verify native doctor/status in each active chat.\n"
         ).encode("utf-8")
         return files
     if binding:
@@ -155,7 +156,7 @@ def planned_files(root, server_name="taskcarry", binding=None):
             "The four Skills and their public Markdown references are in `.agents/skills`.\n"
             "Read `taskcarry-project-setup/SKILL.md` there to continue onboarding.\n\n"
             "1. Review `.taskcarry/codex.mcp.toml` and explicitly merge its server section into the host configuration, preserving existing settings.\n"
-            "2. Reload the host as needed. Generated files do not prove that the host loaded this server or these Skills.\n"
+            f"2. {codex_trust_step(binding['target'])}\n"
             "3. In this workbench, call the native `taskcarry_doctor` and `taskcarry_status` tools on the named server. Check the control, registered workspace/task, checkpoint, interpreter and module path.\n"
             "4. Record the actual native result and any remaining step in the existing governance records. A CLI or standalone stdio check is separate evidence.\n\n"
             "Do not initialize another control, change task state, receive a delivery, upgrade the runtime, or activate a schedule merely to finish setup.\n"
@@ -370,6 +371,11 @@ def check_binding(manifest, intent, binding):
                          {"recorded": recorded, "requested": binding})
 
 
+def codex_trust_step(root):
+    return (f"Open {root} as a project in Codex and trust this folder if prompted. "
+            "Return to the original chat. If its MCP server is missing, reload the connection and check again.")
+
+
 def connection_result(result, control, root, binding):
     installed = result["mode"] == "install"
     removed = result["mode"] == "uninstall"
@@ -383,7 +389,7 @@ def connection_result(result, control, root, binding):
                 next_steps=(["Manually activated host configuration remains user managed."] if removed else [
                     "Review the planned file list, resolve conflicts, then run setup with mode=install and the same binding." if not installed else
                     "Review the generated MCP fragment and explicitly merge it into the host configuration, preserving existing settings.",
-                    "Load the project-scoped Skills in the target workbench; reload the host if required.",
+                    codex_trust_step(root),
                     "Call native taskcarry_doctor and taskcarry_status on this server in the target workbench; verify control, workspace, task, checkpoint and runtime.",
                     "Record actual native results and the next unfinished step in the existing control; generated materials do not attest host acceptance."]))
 

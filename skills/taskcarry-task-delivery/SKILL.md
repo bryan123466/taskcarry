@@ -3,7 +3,15 @@ name: taskcarry-task-delivery
 description: Preserve task checkpoints or deliver stable project work through TaskCarry. Use when work pauses, reaches a meaningful stage, or needs continuation; ordinary editing remains independent.
 ---
 
+When relevant previous work or a new correction can help this task, follow
+[conditional project experience](references/conditional-experience.md). Query
+only the needed scope, check current conditions and source versions, and record
+an actual useful outcome when one exists. Do not demand a feedback form after
+every read or turn a business suggestion into an executable recovery command.
+
 # Task continuity and delivery / 接续与交付
+
+When using an assigned governor/worker MCP channel, follow the [member workflow](references/worker-channel.md) first. Use its scoped tools and original task; do not fall through to unrestricted legacy task/register/submit calls that are absent from the member endpoint. The legacy route below remains for existing unbound installations.
 
 On each substantive continuation, read the configured workbench current entry and its immutable view, then query Core for the original task and latest checkpoint. A view is guidance, not another task database. Keep effective professional instructions and responsibility. Report actual view consumption and native tool evidence when requested; an entry update does not initialize a project, receive history or adopt code. Use `facts` to retain corrected decisions with source/revision and predecessor relationships rather than overwriting historical understanding.
 
@@ -11,7 +19,7 @@ Read `taskcarry_context` for the named task, then continue from its evidence and
 
 At meaningful changes, save actual findings, selected outputs, decision sources and next conditions in existing task notes, checkpoints or artifact references. Distinguish current verified state from last known state. Keep suggestions and unconfirmed understanding drafts separate from effective decisions. A correction retains its source and identifies affected tasks. Use supported fields; do not invent task revision APIs. For another chat, provide the smallest relevant saved references or a filled-in handoff if the host cannot read them.
 
-If the original chat cannot continue, follow the [chat continuation procedure](../taskcarry-project-setup/references/onboarding.md#continue-an-original-task-when-its-chat-cannot-continue). Preserve the original task/control and saved work, inspect actual effects, and stop the old writer before activating a replacement with its own real host identity and native evidence. Read the latest handoff before a recovered old chat resumes. A new chat is not a new task, and task routing alone does not prevent concurrent file writes.
+A new chat opened in the same work folder with a [same-role invitation](../taskcarry-project-setup/references/onboarding.md#switch-a-worker-to-a-fresh-chat-in-the-same-workspace) verifies its original binding and starts with the current workbench and the references in the invitation. If the old chat failed mid-operation, also follow the [chat recovery procedure](../taskcarry-project-setup/references/onboarding.md#continue-an-original-task-when-its-chat-cannot-continue) and inspect actual effects before retrying. A recovered old chat reads the latest handoff before writing.
 
 Use `taskcarry_checkpoint` at a meaningful pause or milestone. Select exact task-owned relative paths and record the next step and relevant decision. Checkpoints preserve saved work and selected Git layers; they do not capture unsaved editor buffers or declare delivery. Ordinary file checkpoints do not need Git. Avoid secret, unrelated and generated dependency files. Start `taskcarry_restore` into an empty independent destination. After interruption, inspect the original operation and target effects before the supported retry; never clear a nonempty target or overwrite later user changes just to retry.
 

@@ -12,6 +12,8 @@ SKILL_NAMES = (
     "taskcarry-experience-recovery",
 )
 SKILL_REFERENCES = ("taskcarry-project-setup/references/onboarding.md",
+                    "taskcarry-task-delivery/references/worker-channel.md",
+                    "taskcarry-task-delivery/references/conditional-experience.md",
                     "taskcarry-governance-reconcile/references/daily-governance.md")
 SOURCE_ROOT = Path(__file__).resolve().parent
 

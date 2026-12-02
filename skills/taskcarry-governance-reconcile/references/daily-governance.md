@@ -1,5 +1,7 @@
 # Original-chat governance loop
 
+Maintain the current project brief during an existing governance session. Collect meaningful changes to working baselines, effective decisions and milestones. Publish a compact revision with exact shared sources through `overview_publish`. Keep stable IDs for worklines. Preserve source-project identity, evidence revision and verification date for linked projects. Explicitly label current baselines, planned changes and unverified periods. Identical entries retain their prior revision. Members can read discussions and reply independently of this refresh.
+
 ## Read-only project takeover
 
 Use this standard method when the user asks a governance chat to take over or get up to speed on an existing project. “接手这个项目，看看做到哪了”, “接管项目” and “Pick up this project and tell me what comes next” express the same intent. The user can name an existing scope in their own words. Carry out the review and give the user a briefing in this chat.

@@ -95,8 +95,9 @@ class Store:
             yield current
             return
         mode = 'ro' if readonly else 'rw'
-        connection = sqlite3.connect(self.path.as_uri() + '?mode=' + mode, uri=True, timeout=0)
+        connection = None
         try:
+            connection = sqlite3.connect(self.path.as_uri() + '?mode=' + mode, uri=True, timeout=0)
             if readonly:
                 connection.execute('PRAGMA query_only=ON')
                 connection.execute('BEGIN')
@@ -104,8 +105,16 @@ class Store:
                 connection.execute('PRAGMA synchronous=FULL')
             with connection:
                 yield connection
+        except sqlite3.OperationalError as exc:
+            # WAL/schema setup can briefly contend before a guarded write even
+            # begins. Preserve nonblocking semantics and the same retry signal
+            # as the OS mutation guard; never classify unrelated I/O as BUSY.
+            if getattr(exc, 'sqlite_errorcode', 0) & 0xff in {sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED}:
+                raise GovernanceError('BUSY', 'The project database is busy; inspect the saved plan and retry after the other operation completes.') from exc
+            raise
         finally:
-            connection.close()
+            if connection is not None:
+                connection.close()
 
     @contextmanager
     def recovery_transition(self):

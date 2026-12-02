@@ -1,6 +1,6 @@
 # How Core, the capability layer and your project work together
 
-[Home](../../README.md) · [Three-step setup](windows-example.md) · [Recovery and multiple computers](remote-and-multicomputer.md) · [简体中文](../zh-CN/architecture.md) · [繁體中文](../zh-TW/architecture.md)
+[Home](../../README.md) · [Three-step setup](getting-started.md) · [Recovery and multiple computers](remote-and-multicomputer.md) · [简体中文](../zh-CN/architecture.md) · [繁體中文](../zh-TW/architecture.md) · [Operation manual](operation-manual.md)
 
 TaskCarry gives existing AI work a continuing governance workflow. Your governance chat uses its AI to understand authorized sources, retain traceable facts and decisions, deliver current guidance to relevant workbenches, and check saving and recovery coverage. Core supplies verifiable operations and records; AI supplies interpretation and judgment; you retain project direction, business acceptance and authorization. Governance may coordinate the project without becoming a mandatory dispatch gate.
 
@@ -13,6 +13,14 @@ TaskCarry gives existing AI work a continuing governance workflow. Your governan
 | **User project layer: what is governed** | Project identity, source routes, evidence and judgments, tasks/decisions/relationships, database and objects, workspace Git history and WIP, materials, recovery coverage, workbench views and actual receipts. | This cannot be recovered by downloading the product again. Capture consistent state, objects, Git layers and necessary materials under an explicit selection; disclose exclusions. |
 
 One product can serve different projects. A public update offers changes to shared tools or methods; your governance evaluates applicability, compatibility and risk while preserving project rules and memory. Release discovery, recorded fixes, installation and host loading are separate stages. Your host supplies the AI model and account. TaskCarry does not train models or require a separate model API.
+
+## How a member reaches the project
+
+The manager keeps one authoritative SQLite ledger on the project host. Local clients can use stdio. Codex can bind a project connection and Antigravity can use `.agents/mcp_config.json` in the workspace. A teammate on another computer claims the private Tailscale Serve `/join` invitation and uses the issued `/mcp` connection while the host is online. A browser AI can use a separately scoped public Funnel `/mcp` connection. The server checks the project, role and assigned actions on each call.
+
+The manager publishes a short project briefing (editorial target: about two pages, 8 KiB), with pointers to exact sources and earlier revisions. Members look up teammates by display name with `taskcarry_member_lookup`. Discussion memos can be `open`, `resolved` with a decision reference, or `archived`. Each reader sees the entries allowed for its audience.
+
+Chat sharing defaults to off. When enabled for a chat, Codex and WorkBuddy use a Stop hook and Antigravity uses local session synchronization. The channel retains up to **8 completed exchanges (user prompt + final visible AI reply)**. It starts with the next eligible exchange, skips tool logs and reasoning, and keeps previously shared exchanges readable after switch-off. The board reads the ledger on loopback using SQLite read-only mode. Explicit local settings control chat sharing and Windows Feishu alerts. TaskCarry makes zero model calls; a user-opened chat or a separately configured host schedule supplies the AI work.
 
 ## How one project brain absorbs progress from many chats
 

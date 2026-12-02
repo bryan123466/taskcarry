@@ -48,7 +48,12 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(reply["result"]["protocolVersion"], "2025-11-25")
         reply = self.server.handle(request("tools/list"))
         tools = reply["result"]["tools"]
-        self.assertEqual(len(tools), 36)
+        self.assertEqual(len(tools), 60)
+        self.assertIn('taskcarry_member_lookup', {tool['name'] for tool in tools})
+        self.assertTrue({'taskcarry_experience_note', 'taskcarry_experience_feedback', 'taskcarry_experience_query',
+                         'taskcarry_worker_submit_text','taskcarry_project_history','taskcarry_project_overview',
+                         'taskcarry_overview_publish','taskcarry_discussion','taskcarry_discussion_update',
+                         'taskcarry_turn_read'} <= {t['name'] for t in tools})
         for tool in tools:
             self.assertFalse(tool["inputSchema"]["additionalProperties"])
             self.assertNotIn("project", tool["inputSchema"]["properties"])
@@ -144,8 +149,10 @@ class SetupTests(unittest.TestCase):
     def test_preview_is_read_only(self):
         result = configure(self.root)
         self.assertEqual(result["mode"], "preview")
-        self.assertEqual(len(result["files"]), 7)
+        self.assertEqual(len(result["files"]), 9)
         self.assertIn(".agents/skills/taskcarry-project-setup/references/onboarding.md",
+                      [row["path"] for row in result["files"]])
+        self.assertIn(".agents/skills/taskcarry-task-delivery/references/conditional-experience.md",
                       [row["path"] for row in result["files"]])
         self.assertFalse(result["conflicts"])
         self.assertEqual(list(self.root.iterdir()), [])
@@ -198,7 +205,10 @@ class SetupTests(unittest.TestCase):
         self.assertEqual(process.returncode, 0, process.stderr)
         replies = [json.loads(line) for line in process.stdout.splitlines()]
         self.assertEqual(len(replies), 2)
-        self.assertEqual(len(replies[1]["result"]["tools"]), 36)
+        launched_tools = replies[1]["result"]["tools"]
+        self.assertEqual(len(launched_tools), 60)
+        self.assertIn('taskcarry_member_lookup', {tool['name'] for tool in launched_tools})
+        self.assertIn('taskcarry_worker_submit_text', {tool['name'] for tool in launched_tools})
         self.assertFalse((self.root / ".codex").exists())
 
     def test_symlinked_install_directory_is_refused(self):

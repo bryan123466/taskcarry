@@ -6,7 +6,7 @@ from pathlib import Path
 import tomllib
 
 from .core import Core, _id, digest_bytes, read_file_bytes
-from .setup import atomic_write, check_binding, project_root, read_manifest, safe_target, workbench_binding
+from .setup import atomic_write, check_binding, codex_trust_step, project_root, read_manifest, safe_target, workbench_binding
 from .store import GovernanceError, now
 
 
@@ -156,4 +156,4 @@ class Connection(Core):
         # Never return unrelated existing configuration, which can contain secrets.
         return {'plan': {k: v for k, v in plan.items() if k != 'fragment'},
                 'host_loading_verified': False, 'native_acceptance_verified': False,
-                'next_step': 'Trust/reload the target project if required, then call native doctor/status in that window.'}
+                'next_step': codex_trust_step(plan['target']) + ' Then call native doctor/status in that chat.'}

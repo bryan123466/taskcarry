@@ -30,27 +30,29 @@
 
 # TaskCarry 三步上手
 
+[快速上手](getting-started.md) · [操作手冊](operation-manual.md) · [更新與接續](updating.md)
+
 [更新與接續](updating.md) · [手動後備](manual-setup.md) · [回饋範例](user-feedback-examples.md) · [無人機專案實例](../../examples/vision-drone-governance/README.md) · [English](../en/windows-example.md) · [简体中文](../zh-CN/windows-example.md)
 
 你在原來的 AI 對話裡繼續寫程式、做設計、整理資料。另開一個「專案管家」對話，讓它幫你了解各項工作做到哪裡、銜接不同對話的成果，並找回之前的決定與經驗。已有管家或正在升級，請從[更新與接續](updating.md)進入。
 
 ## 1. 解壓縮，開一個專案管家對話
 
-**① 解壓縮 ZIP。** 選一個空資料夾，把套件解壓縮到裡面。例如，可以在 D 槽建一個空資料夾。
+**① 解壓縮工具包。** 把 ZIP 解壓縮到固定位置，記下工具包路徑。這台電腦上的其他專案也可以用同一份。
 
-**② 開一個管家對話。** 按照你使用的工具，選擇剛才解壓縮到的資料夾，開啟一個使用這個資料夾的新對話。這個對話就是專案管家。
+**② 開啟專案的管家資料夾。** 在工具包之外為本專案另建一個空白資料夾，按下表用 AI 開啟它並建立新對話。專案記錄保存在這裡。
 
 | 你使用的工具 | 怎麼開啟 |
 |---|---|
-| **Codex 桌面版** | Windows 按 **Ctrl+O**，Mac 按 **⌘O（Command+O）**，選擇解壓縮資料夾，再開啟一個使用這個資料夾的新對話。 |
-| **WorkBuddy** | 點選「新建任務」，在輸入框下方設定「工作目錄」，選擇解壓縮資料夾，再傳送下面的開場提示。 |
-| **Claude Code（CC，桌面版）** | 在 Claude 桌面應用程式中切換到 **Code**，建立本機會話，選擇解壓縮資料夾。 |
-| **Claude Code（CC）／Gemini CLI／Kimi Code CLI（終端版）** | 在 Windows PowerShell 或 Mac 終端機裡，先執行 `cd "解壓縮資料夾的完整路徑"`。再依所用工具執行對應指令：CC 用 `claude`，Gemini CLI 用 `gemini`，Kimi Code CLI 用 `kimi`。 |
+| **Codex 桌面版** | Windows 按 **Ctrl+O**，Mac 按 **⌘O（Command+O）**，選擇管家資料夾，再開啟一個使用這個資料夾的新對話。 |
+| **WorkBuddy** | 點選「新建任務」，在輸入框下方設定「工作目錄」，選擇管家資料夾，再傳送下面的開場提示。 |
+| **Claude Code（CC，桌面版）** | 在 Claude 桌面應用程式中切換到 **Code**，建立本機會話，選擇管家資料夾。 |
+| **Claude Code（CC）／Gemini CLI／Kimi Code CLI（終端版）** | 在 Windows PowerShell 或 Mac 終端機裡，先執行 `cd "管家資料夾的完整路徑"`。再依所用工具執行對應指令：CC 用 `claude`，Gemini CLI 用 `gemini`，Kimi Code CLI 用 `kimi`。 |
 | **DeepSeek／GLM（透過 CC 或 WorkBuddy 使用）** | 已在 CC 中設定好模型的，按照上面的 CC 方式開啟。在 WorkBuddy 中使用這些模型的，按照 WorkBuddy 方式開啟。 |
 
-**③ 把這段話貼到新對話裡。**
+**③ 傳送開場提示。** 把方括號換成實際的工具包路徑。
 
-> 請在這個資料夾裡找到 TaskCarry 的使用說明，幫我設定專案管家。如果這裡已經有管家，就從原處接續。你可以根據我同意查看的對話標題推薦專案和對話，也可以由我自己挑。請直接給我一段加入提示，讓我貼到想納入的工作對話。只讀取我選擇分享的工作內容。
+> TaskCarry 在「[套件解壓縮路徑]」。請讀裡面的 START_HERE.md，用目前的資料夾建立這個專案的管家，給我一段可以傳給工作對話的加入提示。
 
 管家會按照套件說明完成安裝與設定，再給你加入提示。你可以從它推薦的專案與對話中選，也可以直接說「給我加入提示，對話我自己挑」。需要你點選或確認時，管家會告訴你怎麼做。
 

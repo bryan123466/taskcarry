@@ -29,27 +29,29 @@
 
 # Get started with TaskCarry in three steps
 
+[Quick start](getting-started.md) · [Operation manual](operation-manual.md) · [Updating and continuation](updating.md)
+
 [Update or continue existing governance](updating.md) · [Manual fallback](manual-setup.md) · [Feedback examples](user-feedback-examples.md) · [Drone project example](../../examples/vision-drone-governance/README.md) · [简体中文](../zh-CN/windows-example.md) · [繁體中文](../zh-TW/windows-example.md)
 
 Keep writing code, designing and organizing materials in your existing AI chats. Start a separate **project manager** chat to track progress, connect the work across chats and find earlier decisions and lessons. If you already have a manager or are upgrading, start with [update and continuation](updating.md).
 
 ## 1. Extract TaskCarry and start a project manager chat
 
-**① Extract the ZIP** into an empty folder of your choice. For example, create a folder on your D: drive and extract the package there.
+**① Extract the toolkit.** Keep the ZIP contents in a fixed location and copy the path. Other projects on this computer can use the same toolkit.
 
-**② Start a project manager chat.** Follow the row for your tool to select the folder you extracted into and start a new chat using that folder. This chat will be your project manager.
+**② Open the project manager’s folder.** Create a separate empty folder outside the toolkit for this project. Use the instructions below to open it in your AI app and start a chat. Project records live here.
 
 | Your tool | How to open the folder |
 |---|---|
-| **Codex desktop** | Press **Ctrl+O** on Windows or **⌘O (Command+O)** on Mac. Select the extracted folder, then start a new chat using it. |
-| **WorkBuddy** | Start a new task. Set the working directory below the input box to the extracted folder, then send the opening message below. |
-| **Claude Code (CC, desktop)** | Open the **Code** tab in the Claude desktop app, start a local session and select the extracted folder. |
-| **Claude Code (CC) / Gemini CLI / Kimi Code CLI (terminal)** | In Windows PowerShell or a Mac terminal, run `cd "full path to the extracted folder"`. Then run the command for your tool: `claude` for CC, `gemini` for Gemini CLI, or `kimi` for Kimi Code CLI. |
+| **Codex desktop** | Press **Ctrl+O** on Windows or **⌘O (Command+O)** on Mac. Select the project manager’s folder, then start a new chat using it. |
+| **WorkBuddy** | Start a new task. Set the working directory below the input box to the project manager’s folder, then send the opening message below. |
+| **Claude Code (CC, desktop)** | Open the **Code** tab in the Claude desktop app, start a local session and select the project manager’s folder. |
+| **Claude Code (CC) / Gemini CLI / Kimi Code CLI (terminal)** | In Windows PowerShell or a Mac terminal, run `cd "full path to the project manager’s folder"`. Then run the command for your tool: `claude` for CC, `gemini` for Gemini CLI, or `kimi` for Kimi Code CLI. |
 | **DeepSeek / GLM (used through CC or WorkBuddy)** | If you already configured the model in CC, follow the CC instructions above. If you use it in WorkBuddy, follow the WorkBuddy instructions. |
 
-**③ Paste this message** into the new chat:
+**③ Send the opening message.** Replace the bracketed text with the actual toolkit path.
 
-> Find the TaskCarry instructions in this folder and set up my project manager. If I already have one here, continue with it. You may suggest projects and chats from titles I allow you to see, or I can choose the chats myself. Give me a single invitation I can paste into the chats I want to include. Only read the work I choose to share.
+> I extracted TaskCarry to [toolkit path]. Read its START_HERE.md, set up this folder as my project manager’s home, and give me an invitation for my working chats.
 
 The manager follows the package instructions to install and configure TaskCarry, then gives you an invitation. Choose from the projects and chats it suggests, or say, “Give me the invitation. I’ll choose the chats myself.” It will tell you when a step needs a click or confirmation.
 

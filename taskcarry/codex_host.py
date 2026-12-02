@@ -17,8 +17,8 @@ import time
 from .store import GovernanceError
 
 
-TESTED_CODEX_VERSIONS = ('0.166.0-alpha.6',)
-METHODS = frozenset(('initialize', 'thread/list', 'thread/read', 'thread/turns/list'))
+TESTED_CODEX_VERSIONS = ('0.166.0-alpha.6', '0.171.0-alpha.13.2')
+METHODS = frozenset(('initialize', 'thread/list', 'thread/read', 'thread/turns/list', 'thread/items/list'))
 MAX_BYTES = 2 * 1024 * 1024
 
 

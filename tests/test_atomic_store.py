@@ -1,11 +1,12 @@
 """Atomic local receipts; no real project, scheduler or remote side effects."""
 from pathlib import Path
 import tempfile
+import sqlite3
 import unittest
 from unittest import mock
 
 from taskcarry.core import Core
-from taskcarry.store import Store
+from taskcarry.store import Store, GovernanceError
 
 
 class AtomicStoreTests(unittest.TestCase):
@@ -19,6 +20,21 @@ class AtomicStoreTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_connection_contention_is_retryable_but_other_database_errors_are_not_masked(self):
+        before=self.store.events()
+        for error_code in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED, sqlite3.SQLITE_BUSY | (2 << 8)):
+            failure=sqlite3.OperationalError('Synthetic lock contention')
+            failure.sqlite_errorcode=error_code
+            with mock.patch('taskcarry.store.sqlite3.connect',side_effect=failure):
+                with self.assertRaises(GovernanceError) as caught:
+                    self.store.get('tasks','draft')
+            self.assertEqual('BUSY',caught.exception.code)
+        failure=sqlite3.OperationalError('Synthetic storage failure')
+        failure.sqlite_errorcode=sqlite3.SQLITE_IOERR
+        with mock.patch('taskcarry.store.sqlite3.connect',side_effect=failure), self.assertRaises(sqlite3.OperationalError):
+            self.store.get('tasks','draft')
+        self.assertEqual(before,self.store.events())
 
     def test_task_event_failure_rolls_back_fact_and_retry_publishes_one_event(self):
         before = self.store.events()

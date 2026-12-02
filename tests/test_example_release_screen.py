@@ -28,6 +28,14 @@ class ExampleReleaseScreenTests(unittest.TestCase):
         outer = "TaskCarry/START_HERE.md"
         self.assertEqual({outer}, {name for name in product if not name.startswith(toolkit)})
         self.assertNotIn(toolkit + FIRST_USE_TEMPLATE, product)
+        core_guides = {"README.md", "README.zh-CN.md", "README.zh-TW.md"}
+        core_guides.update(f"docs/{language}/{guide}.md" for language in ("en", "zh-CN", "zh-TW")
+                           for guide in ("getting-started", "operation-manual", "updating"))
+        for path in core_guides:
+            with self.subTest(path=path):
+                self.assertEqual(product[toolkit + path], source[path])
+                with self.assertRaisesRegex(RuntimeError, "complete project onboarding"):
+                    product_contents({key: value for key, value in source.items() if key != path})
         members = {name.removeprefix(toolkit): data for name, data in product.items() if name.startswith(toolkit)}
         manifest = json.loads(members.pop("RELEASE_MANIFEST.json"))
         self.assertEqual(manifest["first_use_entry"], {"archive_path": outer, "bytes": len(product[outer]),
@@ -40,12 +48,19 @@ class ExampleReleaseScreenTests(unittest.TestCase):
         targets = {posixpath.normpath(posixpath.join("TaskCarry", link))
                    for link in re.findall(r'\[[^\]]*\]\(([^)]+)\)', entry)}
         self.assertTrue(targets.issubset(product.keys()))
+        example_root = "C:" + "/TaskCarry"
+        toolkit_placeholders = {"en": "[toolkit path]", "zh-CN": "[安装包解压路径]", "zh-TW": "[套件解壓縮路徑]"}
         for language in ("en", "zh-CN", "zh-TW"):
             for guide in ("windows-example", "updating"):
                 self.assertIn(toolkit + "docs/" + language + "/" + guide + ".md", targets)
             guide = members["docs/" + language + "/windows-example.md"].decode("utf-8")
             first_prompt = next(line for line in guide.splitlines() if line.startswith("> "))
             self.assertIn(first_prompt, entry)
+            self.assertIn(toolkit_placeholders[language], first_prompt)
+            fallback = members[f"docs/{language}/manual-setup.md"].decode("utf-8")
+            controls = re.findall(r"--project '([^']+)'", fallback)
+            self.assertTrue(controls)
+            self.assertEqual(set(controls), {example_root + "/control"})
         self.assertEqual(set(source_zip), {version + "/" + p for p in (*source, "RELEASE_MANIFEST.json")})
 
     def test_invalid_simulation_digest_stops_build_before_creating_artifacts(self):
@@ -99,6 +114,26 @@ class ExampleReleaseScreenTests(unittest.TestCase):
             with patch.object(release, 'ROOT', root):
                 selected = {path.relative_to(root).as_posix() for path in release.files()}
             self.assertEqual(selected, {'docs/guide.md'})
+
+    def test_offline_endpoint_cache_and_outbox_never_enter_release_membership(self):
+        from scripts import build_trial as release
+        with tempfile.TemporaryDirectory(prefix='taskcarry-private-endpoint-') as temporary:
+            root = Path(temporary)
+            public = root / 'docs/guide.md'
+            public.parent.mkdir()
+            public.write_text('Public guide\n', encoding='utf-8')
+            private_names = []
+            for parent in (root, root / 'docs', root / 'examples/demo'):
+                for name in ('connection.json', 'cache/view.json', 'receipts/reply.json',
+                             'plans/selected.json', 'outbox/reply.tcpack'):
+                    target = parent / '.taskcarry-endpoint' / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(b'Synthetic private member state')
+                    private_names.append(target.relative_to(root).as_posix())
+            with patch.object(release, 'ROOT', root):
+                selected = {path.relative_to(root).as_posix() for path in release.files()}
+            self.assertEqual(selected, {'docs/guide.md'})
+            self.assertFalse(any(release._allowed_committed_path(name) for name in private_names))
 
     def test_old_download_link_stops_build_before_creating_artifacts(self):
         read_bytes = Path.read_bytes
@@ -206,13 +241,15 @@ class ExampleReleaseScreenTests(unittest.TestCase):
             screen_content({"docs/en/windows-example.md": (root + " sk-" + "a" * 40).encode()})
 
     def test_reviewed_image_cannot_be_replaced_or_allow_other_binary_assets(self):
-        name = "docs/assets/workspace-sidebar-example.png"
-        content = (Path(__file__).resolve().parents[1] / name).read_bytes()
-        screen_content({name: content})
-        with self.assertRaisesRegex(RuntimeError, "reviewed_asset_changed"):
-            screen_content({name: content + b"unreviewed change"})
-        with self.assertRaisesRegex(RuntimeError, "unexpected_binary"):
-            screen_content({"docs/assets/unreviewed.png": content})
+        for name in ("docs/assets/workspace-sidebar-example.png", "taskcarry/board_assets/taskcarry-icon.ico"):
+            with self.subTest(name=name):
+                path = Path(__file__).resolve().parents[1] / name
+                content = path.read_bytes()
+                screen_content({name: content})
+                with self.assertRaisesRegex(RuntimeError, "reviewed_asset_changed"):
+                    screen_content({name: content + b"unreviewed change"})
+                with self.assertRaisesRegex(RuntimeError, "unexpected_binary"):
+                    screen_content({str(Path(name).with_stem("unreviewed").as_posix()): content})
 
 
 if __name__ == "__main__":

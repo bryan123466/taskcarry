@@ -8,7 +8,7 @@ This fixture preserves the older single-slot onboarding contract for compatibili
 
 ## 1. Establish governance and retain the existing work
 
-Open the TaskCarry folder in a new governance conversation and send the complete installation prompt from the handbook. The assistant identifies existing work, asks you to confirm the project scope and retains the decision that the application and guide belong to one real-world project.
+Open a new governance conversation in a separate empty project manager folder. Send the handbook’s opening prompt with the path to the extracted toolkit. The assistant identifies existing work, asks you to confirm the project scope and retains the decision that the application and guide belong to one real-world project.
 
 The example's intended arrangement is:
 

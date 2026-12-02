@@ -1,6 +1,6 @@
 # Let governance guide maintenance when an official update is available
 
-[Three-step setup](windows-example.md) · [Daily automation](automation.md) · [Existing-user updates](updating.md) · [简体中文](../zh-CN/core-update-maintenance.md) · [繁體中文](../zh-TW/core-update-maintenance.md)
+[Three-step setup](getting-started.md) · [Daily automation](automation.md) · [Existing-user updates](updating.md) · [简体中文](../zh-CN/core-update-maintenance.md) · [繁體中文](../zh-TW/core-update-maintenance.md)
 
 This is an online method supplement for RC8. It connects existing official-release checks, applicability assessments and controlled maintenance into a usable flow. It does not replace the published RC8 tag, attachments or packaged Skills. Reading this page does not update an existing installation.
 

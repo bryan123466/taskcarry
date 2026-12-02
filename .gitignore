@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 .taskcarry/
 .taskcarry-onboarding/
+.taskcarry-endpoint/
 build/
 dist/
 .pytest_cache/

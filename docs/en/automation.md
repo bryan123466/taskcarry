@@ -6,9 +6,9 @@
 
 # Scheduled governance in the original chat
 
-[Three-step setup](windows-example.md) · [Feedback examples](user-feedback-examples.md) · [Technical contracts](../GOVERNANCE_API.md)
+[Three-step setup](getting-started.md) · [Feedback examples](user-feedback-examples.md) · [Technical contracts](../GOVERNANCE_API.md)
 
-Standard setup establishes **two or three daily slots** in your original governance chat: one morning report and one or two absorption slots. Governance recommends a useful rhythm, then confirms your times and timezone. It reuses matching schedules, keeps the selected runtime/model/permissions and never creates another governance writer just to arrange automation. You retain the right to pause or explicitly use manual operation; that choice is recorded as a difference from the complete scheduled configuration.
+Use a manager chat to review new work when you return. If you choose scheduled governance, the host can run a report slot and one or two review slots in that same chat. Check the actual configuration, trigger, execution and delivery separately.
 
 ## The two kinds of slot
 

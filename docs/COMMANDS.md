@@ -241,3 +241,17 @@ Results include `control`, `target`, `workspace`, `task_id`, `registration_verif
 專業工作台接入須同時傳入 `target`、`workspace`、`task_id`，`--project` 仍指原 control。目標須符合已登記 Git 工作區的目前身分，任務須已存在。預覽只核對，安裝重用檔案保全與中斷續辦機制，複製四 Skills 及公開引用，產生 MCP 片段與工作台說明，不建立第二份治理庫。同一完整綁定可續辦；身分衝突或已有其他 control 時拒絕。回傳實際綁定、材料狀態與下一步，宿主載入及原生驗收須在目標視窗另行實測。移除時保留使用者修改與已啟用的宿主設定。
 
 `setup` 仅通过 CLI 配置，支持 `mode` 和可选 `server_name`。安装中断后，在相同候选和精确文件证据仍有效时接续；实际文件有独立修改时保留现场。它不修改已启用的 Codex 配置或业务分支。`doctor.runtime` 区分当前进程导入的版本和项目接入状态，不能替代其他进程的实际加载验证。详见[维护与升级](zh-CN/governance-maintenance.md)。
+
+## v0.3.0 board and worker tools · 看板与工作者入口
+
+| Entry | Use |
+| --- | --- |
+| `taskcarry --project "<control>" board --open` | Portable Windows uses `taskcarry.cmd` with the same arguments. Installing the wheel on Windows also creates `Scripts/taskcarry-board.exe`. |
+| `taskcarry_member_lookup` | Look up an authorized teammate by display name and get the exact binding ID. |
+| `taskcarry_project_overview` / `taskcarry_project_history` | Open the project briefing and drill down to a specific source or historical revision. |
+| `taskcarry_discussion` / `taskcarry_discussion_update` | Read a topic or plan and execute a memo, reply, resolution or archive. |
+| `taskcarry_turn_read` | List authorized shared chats; select the chat, turn and revision to read an exchange. |
+| `taskcarry_experience_query` / `taskcarry_experience_note` / `taskcarry_experience_feedback` | Local stdio and the private team HTTPS profile share the same conditional-experience engine. Writes require an explicit grant on the assigned task. |
+| `taskcarry_assignment` / `taskcarry_team_directory` / `taskcarry_submit_draft` | Read a private HTTPS team assignment or directory, or send a versioned draft to the assigned slot. A public web invitation exposes its own narrower catalog. |
+
+[Quick start](en/getting-started.md) · [操作手册](zh-CN/operation-manual.md) · [更新與接續](zh-TW/updating.md)

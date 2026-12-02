@@ -226,11 +226,13 @@ class StandardSourceBuildTests(unittest.TestCase):
                 target.write_bytes(package_file.read_bytes())
             resources = [*(name + "/SKILL.md" for name in names),
                          "taskcarry-project-setup/references/onboarding.md",
+                         "taskcarry-task-delivery/references/worker-channel.md",
+                         "taskcarry-task-delivery/references/conditional-experience.md",
                          "taskcarry-governance-reconcile/references/daily-governance.md"]
             for resource in resources:
                 relative = Path("skills") / resource
                 target = source / relative
-                target.parent.mkdir(parents=True)
+                target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes((repository / relative).read_bytes())
             self.assertFalse((source / "taskcarry/skill_data").exists())
             process = subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-index", "--no-deps", "--no-build-isolation", "--wheel-dir", str(output), str(source)], capture_output=True, text=True, encoding="utf-8", timeout=180)

@@ -10,7 +10,7 @@
 
 # 使用者回饋範例：從零散對話到共同專案記憶
 
-[三步操作手冊](windows-example.md) · [無人機治理實例](../../examples/vision-drone-governance/README.md) · [三層架構](architecture.md) · [English](../en/user-feedback-examples.md) · [简体中文](../zh-CN/user-feedback-examples.md)
+[三步操作手冊](getting-started.md) · [無人機治理實例](../../examples/vision-drone-governance/README.md) · [三層架構](architecture.md) · [English](../en/user-feedback-examples.md) · [简体中文](../zh-CN/user-feedback-examples.md)
 
 下面用「圖像辨識避障無人機」說明各階段應收到什麼回饋。你之前已經分別討論軟體、演算法和硬體，接入後希望這些工作依據相同決定繼續推進，並按需要增加產品與推廣職責。
 
@@ -152,4 +152,4 @@
 
 實際報告必須分別提供舊寫入者停止的依據、新視窗原生讀取回執和繼續完成的產物；單純新增對話不代表接續成功。這項能力保留專案工作，不聲稱修復 Codex 自身的壓縮或對話故障。
 
-[回到三步手冊](windows-example.md) · [更新與接續入口](updating.md) · [獨立實例及實際證據範圍](../../examples/vision-drone-governance/README.md)
+[回到三步手冊](getting-started.md) · [更新與接續入口](updating.md) · [獨立實例及實際證據範圍](../../examples/vision-drone-governance/README.md)

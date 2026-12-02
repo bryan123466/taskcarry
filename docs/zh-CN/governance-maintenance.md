@@ -1,5 +1,7 @@
 # 工作持续推进时，怎样维护治理工具
 
+[快速上手](getting-started.md) · [操作手册](operation-manual.md) · [更新与接续](updating.md)
+
 [English](../en/governance-maintenance.md) · [繁體中文](../zh-TW/governance-maintenance.md)
 
 TaskCarry 把项目记录保存在 control 目录，由安装好的工具处理这些记录。更新工具的目的，是让下一轮继续原来的工作；不需要重建项目、重新提交历史成果，也不需要为了更新一个 Skill 而合并业务分支。

@@ -48,11 +48,21 @@ def _complete_scope(value, baseline):
 
 
 def _state_references(rows):
-    for collection, _, value in rows:
+    for collection, key, value in rows:
         if collection == 'checkpoints':
             yield from _refs(value.get('files', []))
         elif collection == 'preservation':
             yield from _refs([value.get('index_before'), value.get('index_after')])
+        elif (collection == 'worker_sources' or
+              collection == 'worker_versions' and key.startswith('source:')):
+            # Published sources and their earlier revisions are immutable
+            # payloads, including revoked versions retained as history.
+            yield {'sha256': value['content_sha256'], 'size': value['size']}
+        elif collection in {'worker_plans', 'worker_connection_materials', 'worker_exchange_views',
+                            'worker_exchange_imports', 'worker_remote_checkpoints'}:
+            # Explicit packet/manifest/layer refs only. A bare hash string is
+            # not enough to claim preservation of the corresponding payload.
+            yield from _refs(value)
         elif collection == 'recovery_history' and isinstance(value, dict):
             # Older recovery generations retain checkpoint/plan objects too.
             yield from _state_references([(value.get('original_collection'), value.get('original_key'), value.get('record', {}))])
@@ -69,6 +79,9 @@ def _state_rows(path):
             if inspected['state'] != 'compatible':
                 raise GovernanceError('RECOVERY_STATE_CORRUPT', 'The snapshot is not a complete supported TaskCarry state database.',
                                       {'reason': inspected['reason']})
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='experience_schema' AND type='table'").fetchone():
+                if db.execute('SELECT version FROM experience_schema').fetchone() != (1,):
+                    raise GovernanceError('EXPERIENCE_SCHEMA_UNSUPPORTED', 'This snapshot needs a compatible conditional-experience runtime.')
             return [(c, k, json.loads(v)) for c, k, v in db.execute('SELECT collection,key,value FROM records')]
     except (sqlite3.Error, ValueError, TypeError, UnicodeError) as exc:
         raise GovernanceError('RECOVERY_STATE_CORRUPT', 'The governance snapshot cannot be read safely.') from exc

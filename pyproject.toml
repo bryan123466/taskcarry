@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "taskcarry"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local-first project memory, collaboration and workflow governance for AI tools"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,6 +12,9 @@ license = {text = "MIT"}
 authors = [{name = "TaskCarry contributors"}]
 dependencies = []
 keywords = ["ai-agents", "project-memory", "workspace-coordination", "project-governance", "workflow-governance", "multi-agent-collaboration", "human-in-the-loop", "mcp", "git-worktree", "local-first"]
+
+[project.optional-dependencies]
+https = ["mcp==1.30.0"]
 
 [project.urls]
 Homepage = "https://github.com/bryan123466/taskcarry"
@@ -22,8 +25,12 @@ Releases = "https://github.com/bryan123466/taskcarry/releases"
 [project.scripts]
 taskcarry = "taskcarry.cli:main"
 
+[project.gui-scripts]
+taskcarry-board = "taskcarry.board:launch"
+
 [tool.setuptools.packages.find]
 include = ["taskcarry*"]
 
 [tool.setuptools.package-data]
-taskcarry = ["skill_data/**/*"]
+taskcarry = ["skill_data/**/*", "board_assets/*.html", "board_assets/*.css", "board_assets/*.js",
+             "board_assets/taskcarry-mark.svg", "board_assets/taskcarry-icon.ico"]

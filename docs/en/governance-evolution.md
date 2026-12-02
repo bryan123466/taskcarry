@@ -4,7 +4,7 @@
 
 TaskCarry helps several AI-assisted workspaces continue one project without making chat history the only record of progress. Its design evolved toward a smaller loop: the host AI understands the evidence, one shared engine records and executes the supported work, and the next session continues from those records.
 
-This report explains the reusable design lessons and their synthetic verification. It contains no deployment history or data from a private project. New users follow the normal [operating walkthrough](windows-example.md); historical migration and cleanup are not installation requirements.
+This report explains the reusable design lessons and their synthetic verification. It contains no deployment history or data from a private project. New users follow the normal [operating walkthrough](getting-started.md); historical migration and cleanup are not installation requirements.
 
 ## From current records to a continuing governance cycle
 

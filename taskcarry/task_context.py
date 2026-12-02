@@ -95,7 +95,10 @@ def read_context(core, task_id, limit, cursor, previous_fingerprint, issue_ids, 
                                  'selection_basis': 'explicit_caller_reference', 'record': data})
         revision = db.execute('SELECT revision FROM context_revisions WHERE task_id=?', (task_id,)).fetchone()
         generation = db.execute('SELECT generation FROM context_schema').fetchone()[0]
+        from .experience_storage import legacy_pointer
+        experience_pointer = legacy_pointer(core, task_id, db)
         fingerprint = _hash({'selection': selection, 'generation': generation,
+                             'conditional_experience': experience_pointer,
                              'revision': revision[0] if revision else 0, 'selected': selected,
                              'selected_revisions': selected_revisions})
         if decoded and decoded['fingerprint'] != fingerprint:
@@ -125,6 +128,7 @@ def read_context(core, task_id, limit, cursor, previous_fingerprint, issue_ids, 
                 'fingerprint': fingerprint, 'after': [page[-1]['collection'], page[-1]['local_id']]},
                 separators=(',', ':')).encode('utf-8')).decode('ascii').rstrip('=')
     return {'source': source, 'task_id': task_id, 'task': task, 'latest_checkpoint': latest,
+            'conditional_experience': experience_pointer,
             'items': page, 'selected_references': selected, 'missing': missing, 'total': total,
             'returned': len(page), 'has_more': next_cursor is not None, 'next_cursor': next_cursor,
             'fingerprint': fingerprint, 'changed': previous_fingerprint != fingerprint,

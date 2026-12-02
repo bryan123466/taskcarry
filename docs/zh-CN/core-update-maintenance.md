@@ -1,6 +1,6 @@
 # 发现官方更新后，由治理带你完成维护
 
-[三步上手](windows-example.md) · [日常自动化](automation.md) · [已有用户更新](updating.md) · [English](../en/core-update-maintenance.md) · [繁體中文](../zh-TW/core-update-maintenance.md)
+[三步上手](getting-started.md) · [日常自动化](automation.md) · [已有用户更新](updating.md) · [English](../en/core-update-maintenance.md) · [繁體中文](../zh-TW/core-update-maintenance.md)
 
 这是 RC8 的在线方法补充：把已有的官方更新检查、适用评估和受控维护连成用户可以理解的流程。它不替换已发布 RC8 的 tag、附件或包内 Skills；阅读本页也不会自动更新旧安装。
 

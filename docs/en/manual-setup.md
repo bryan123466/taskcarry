@@ -1,8 +1,10 @@
 # Manual setup and handoff fallback
 
-[Return to conversational onboarding](windows-example.md) · [简体中文](../zh-CN/manual-setup.md) · [繁體中文](../zh-TW/manual-setup.md) · [Command reference](../COMMANDS.md)
+[Quick start](getting-started.md) · [Operation manual](operation-manual.md) · [Updating and continuation](updating.md)
 
-Use this fallback only for the step your governance assistant cannot complete. For a first installation, start with the [main guide](windows-example.md); for an existing installation, use [Update TaskCarry](updating.md). The paths below are synthetic examples to adapt consistently.
+[Return to conversational onboarding](getting-started.md) · [简体中文](../zh-CN/manual-setup.md) · [繁體中文](../zh-TW/manual-setup.md) · [Command reference](../COMMANDS.md)
+
+Use this fallback only for the step your governance assistant cannot complete. For a first installation, start with the [main guide](getting-started.md); for an existing installation, use [Update TaskCarry](updating.md). The paths below are synthetic examples to adapt consistently.
 
 - [Install or inspect the fixed runtime](#install)
   - [Initialize only missing governance state](#governance)
@@ -24,7 +26,15 @@ Extract the ZIP into an empty location and inspect its contents.
 - If you see `TaskCarry/START_HERE.md` and `TaskCarry/toolkit/`, use that outer `TaskCarry` folder. The toolkit lives in the version folder under `toolkit/`.
 - The older RC8 ZIP opens to a single `taskcarry-0.2.0rc8/` folder. For this layout, create an empty `TaskCarry/toolkit/` and place the extracted version folder inside.
 
-The commands below assume the outer folder is `C:/TaskCarry`. If yours is elsewhere, adjust every example path to match. The version folder contains `RELEASE_MANIFEST.json`, `packages/`, `docs/` and `skills/`. The runtime requires Python 3.11+. Git-backed saving also requires Git. Ordinary file reads can proceed independently.
+In this example the extracted toolkit is `C:/TaskCarry/tools/TaskCarry`, the shared Python runtime is `C:/TaskCarry/runtime`, and this project’s manager folder is `C:/TaskCarry/control`. Substitute your actual locations and open the manager folder in your AI app.
+
+With the Windows x64 package, use its launcher wherever the commands below invoke Python with `-m taskcarry`. After initialization, this command checks project status.
+
+```powershell
+& 'C:/TaskCarry/tools/TaskCarry/taskcarry.cmd' --project 'C:/TaskCarry/control' status
+```
+
+The portable package uses the wheel installation below. The version folder contains the release manifest, wheel and guides. It requires Python 3.11+. Git is needed for Git-backed saving.
 
 Run these commands in PowerShell **only when the dedicated runtime does not already exist**. Installing the package does not create a new business project or authorize upgrading an existing runtime.
 
@@ -33,7 +43,9 @@ The commands below also check the included wheel against its entry in the versio
 ```powershell
 & {
     $ErrorActionPreference = 'Stop'
-    $taskcarryProductRoot = 'C:/TaskCarry/toolkit/taskcarry-0.2.0'
+    $taskcarryVersions = @(Get-ChildItem -LiteralPath 'C:/TaskCarry/tools/TaskCarry/toolkit' -Directory -Filter 'taskcarry-*')
+    if ($taskcarryVersions.Count -ne 1) { throw 'Select the toolkit folder from the intended product ZIP.' }
+    $taskcarryProductRoot = $taskcarryVersions[0].FullName
     $taskcarryManifest = Get-Content -LiteralPath (Join-Path $taskcarryProductRoot 'RELEASE_MANIFEST.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     $taskcarryWheels = @(Get-ChildItem -LiteralPath (Join-Path $taskcarryProductRoot 'packages') -Filter '*.whl' -File)
     if ($taskcarryWheels.Count -ne 1) { throw 'Expected exactly one wheel in the selected product package.' }
@@ -47,7 +59,7 @@ The commands below also check the included wheel against its entry in the versio
     if ($LASTEXITCODE -ne 0) { throw 'Runtime creation failed. Inspect its actual state before continuing.' }
     & 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m pip install --no-index --no-deps $taskcarryWheel.FullName
     if ($LASTEXITCODE -ne 0) { throw 'Package installation failed. Inspect its actual state before continuing.' }
-    & 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry' doctor
+    & 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry/control' doctor
 }
 ```
 
@@ -65,15 +77,15 @@ The optional [new-project scaffold](../../examples/windows_quickstart) is only f
 
 ## Generate and load connection materials
 
-Save the reviewed JSON request as UTF-8 `C:/TaskCarry/setup-request.json` (the example input file, not the database). For the governance directory, its initial content is `{"mode":"preview"}`. Run:
+Save the reviewed JSON request as UTF-8 `C:/TaskCarry/control/setup-request.json` (the example input file, not the database). For the governance directory, its initial content is `{"mode":"preview"}`. Run:
 
 ```powershell
-& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry' setup --input 'C:/TaskCarry/setup-request.json'
+& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry/control' setup --input 'C:/TaskCarry/control/setup-request.json'
 ```
 
 Review the proposed changes and conflicts. Within the authorized setup scope, change only `mode` to `install` and repeat the command. Keep the same candidate and parameters when resuming an interrupted install. Setup preserves modified user files and reports conflicts.
 
-The generated `.taskcarry/codex.mcp.toml` is a **fragment**. In Codex, merge its selected `[mcp_servers.<name>]` table into the target chat's project-level `.codex/config.toml`: `C:/TaskCarry/.codex/config.toml` for governance, or `<registered-workbench>/.codex/config.toml` for that workbench. Preserve other settings and servers; do not replace the whole file or change global configuration. Keep the generated command/arguments: they use a fixed interpreter, isolated UTF-8 startup and the selected package location.
+The generated `.taskcarry/codex.mcp.toml` is a **fragment**. In Codex, merge its selected `[mcp_servers.<name>]` table into the target chat's project-level `.codex/config.toml`: `C:/TaskCarry/control/.codex/config.toml` for governance, or `<registered-workbench>/.codex/config.toml` for that workbench. Preserve other settings and servers; do not replace the whole file or change global configuration. Keep the generated command/arguments: they use a fixed interpreter, isolated UTF-8 startup and the selected package location.
 
 First check that the original chat's actual working directory matches the configured directory, and have governance supply its full path. Keep a chat already in the correct directory, with its history and original task identity. If the host has not opened and trusted that directory, complete these steps:
 
@@ -121,8 +133,8 @@ After host loading, ask that window to call native `taskcarry_doctor` and `taskc
 If MCP is unavailable, keep the raw error or missing-tool fact and use the fixed isolated CLI for authorized work:
 
 ```powershell
-& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry' doctor
-& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry' status
+& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry/control' doctor
+& 'C:/TaskCarry/runtime/Scripts/python.exe' -I -X utf8 -m taskcarry --project 'C:/TaskCarry/control' status
 ```
 
 Record this as CLI evidence and leave native connection pending. For a tool update, preview/install managed files, review the active host config and reload separately; an installed version alone does not prove that an already running server changed. Uninstall removes unchanged managed files only, retaining modified files, governance data and active config that was merged manually.

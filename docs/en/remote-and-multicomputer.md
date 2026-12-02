@@ -1,10 +1,10 @@
 # Private remotes, recovery backups and multiple computers
 
-Start with the [guided local setup](windows-example.md). Use this reference when you choose a private remote, storage service or an additional computer; detailed installation commands remain in the [manual fallback](manual-setup.md).
+Start with the [guided local setup](getting-started.md). Use this reference when you choose a private remote, storage service or an additional computer; detailed installation commands remain in the [manual fallback](manual-setup.md).
 
 [Operation manual](operation-manual.md) · [简体中文](../zh-CN/remote-and-multicomputer.md) · [繁體中文](../zh-TW/remote-and-multicomputer.md) · [Command reference](../COMMANDS.md)
 
-Local governance Git saving and official update checks support day-to-day work; scheduled check-ins are recommended. Private remotes and additional computers are optional. The synthetic drone exercise verified independent task branches on separate computers, contributions through Codex and WorkBuddy, selected integration, and readback of the shared version. A separate local Gemini CLI exercise verified a new collaborator and read-only reconstruction of five tasks across four specialist workspaces. See the [RC9 verification summary](../RC9_VERIFICATION.md). Git transports selected files; local control databases remain separate, and a new writer still needs an explicit handoff.
+Use private **Tailscale Serve** for day-to-day online collaboration. On computer B follow Path B in the [quick start](getting-started.md). Claim the manager’s `/join` invitation, then use the issued `/mcp` connection to computer A’s single authoritative ledger. Computer A must be online. The [operation manual](operation-manual.md) covers this in Advanced 2 and the separately scoped public Funnel `/mcp` for web AI in Advanced 4. The Git procedures below exchange selected branch commits and sealed backups or restore a standby on a new host.
 
 Standard local saving uses an explicit file list, preserves the existing Git index and unfinished work, and records a commit only when selected content changes. It excludes the active `.taskcarry` database, runtime, downloaded packages and credentials. Working windows keep their real task/workspace bindings; a Git author name or a chat identifier alone does not establish these relationships. Original materials can stay in place, while large external outputs have versioned references and separately verified storage coverage.
 

@@ -31,7 +31,7 @@ def local_path(value):
     return path if path.is_absolute() else None
 
 
-def chats(home, workspace, cid=None):
+def chats(home, workspace, cid=None, *, archived=False):
     """Index metadata only. A workspace must match a top-level user chat exactly."""
     codex_home = Path(os.getenv('CODEX_HOME') or Path(home) / '.codex')
     index_dir = Path(os.getenv('CODEX_SQLITE_HOME') or codex_home)
@@ -49,7 +49,7 @@ def chats(home, workspace, cid=None):
         roots.append('\\\\?\\' + str(workspace))
     marks = ','.join('?' for _ in roots)
     collate = ' COLLATE NOCASE' if os.name == 'nt' else ''
-    query = ("SELECT id,rollout_path FROM threads WHERE archived=0 AND thread_source IN ('user','agent_created_thread') "
+    query = ("SELECT id,rollout_path FROM threads WHERE archived=? AND thread_source IN ('user','agent_created_thread') "
              "AND source IN ('vscode','cli') AND agent_path IS NULL AND attached_thread_parent_id IS NULL "
              f"AND cwd{collate} IN ({marks})")
     if cid is not None:
@@ -58,7 +58,11 @@ def chats(home, workspace, cid=None):
     found = {}
     try:
         with closing(sqlite3.connect(db.as_uri() + '?mode=ro', uri=True, timeout=0.25)) as conn:
-            for ident, raw in conn.execute(query, roots):
+            for ident, raw in conn.execute(query, [int(archived), *roots]):
+                if archived:
+                    if valid_id(ident):
+                        found[ident] = None  # The archive flag remains authoritative if the rollout has moved.
+                    continue
                 path = local_path(raw)
                 if not valid_id(ident) or not path or not path.is_relative_to(codex_home / 'sessions'):
                     continue

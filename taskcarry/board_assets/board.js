@@ -24,6 +24,7 @@ const words = {
   tasks: ["任务与成员", "Tasks & people"],
   sources: ["共享资料", "Shared work"],
   experience: ["项目经验", "Project lessons"],
+  optional: ["可选", "Optional"],
   tools: ["本机工具", "Local tools"],
   local: ["本机", "This computer"],
   localBoard: ["本地看板", "Local board"],
@@ -1126,6 +1127,12 @@ function render() {
   else if (view === "tasks") tasks(main);
   else if (["sources", "experience", "reviews"].includes(view)) {
     main.append(heading(word(view), board.project));
+    if (view === "experience") {
+      main.append(text("p", "detail", say(
+        "选配台账：仅存放显式登记、带来源与适用前提的关键经验（不会自动采集日常对话；不使用本项完全不影响多 AI 协作与版本交接）。",
+        "Optional ledger: stores only lessons explicitly recorded with source revisions and preconditions (never auto-scraped from casual chat; completely optional for multi-AI collaboration)."
+      )));
+    }
     browseSection(main, view);
   } else {
     toolsPage(main);

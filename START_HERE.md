@@ -8,11 +8,11 @@
 
 <a id="download"></a>
 
-**TaskCarry v0.3.0**
+**TaskCarry v0.3.1**
 
 Open the outer START_HERE.md in the extracted package. 本次使用解压目录最外层的 START_HERE.md。
 
-[Download v0.3.0 / 下载 v0.3.0 / 下載 v0.3.0](https://github.com/bryan123466/taskcarry/releases/tag/v0.3.0)
+[Download v0.3.1 / 下载 v0.3.1 / 下載 v0.3.1](https://github.com/bryan123466/taskcarry/releases/tag/v0.3.1)
 
 Choose the complete product ZIP above for the toolkit, guides and examples. On the release page, entries labeled **Source code** contain source snapshots. If you already have the product ZIP, continue below.
 

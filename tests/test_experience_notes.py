@@ -54,6 +54,49 @@ class ExperienceFixture(WorkerFixture):
 
 
 class ExperienceTests(ExperienceFixture):
+    def test_default_lists_withhold_prose_until_applicable_and_get_reads_exact_revision(self):
+        note = self.record(reevaluate_when=[{'key':'mode','equals':'changed'}])
+        self.save(note)
+        for mode, expected in [(None, 'unknown'), ('changed', 'review_required'), ('steady', 'candidate')]:
+            context = self.conditions() + ([{'key':'mode','value':mode,'source':self.ref}] if mode else [])
+            for section in ('notes', 'history'):
+                item = self.query(section=section, experience_id='stable-id', context=context)['items'][0]
+                self.assertEqual(expected, item['applicability'])
+                self.assertEqual('experience_query section=get', item['details_via'])
+                if expected == 'candidate':
+                    self.assertEqual(note['suggestion'], item['suggestion'])
+                else:
+                    for field in ('problem', 'suggestion'):
+                        self.assertNotIn(field, item)
+                        self.assertNotIn(note[field], json.dumps(item))
+        self.assertEqual(note['suggestion'], self.query(section='get', experience_id='stable-id', revision=1)['record']['suggestion'])
+        context = self.conditions()
+        context[0]['value'] = 'other'
+        denied = self.query(context=context)['items'][0]
+        self.assertEqual('not_applicable', denied['applicability'])
+        self.assertNotIn('suggestion', denied)
+        self.assertNotIn('problem', denied)
+
+    def test_write_requires_one_discriminating_condition_in_the_declared_scope(self):
+        project = {'key':'project_id', 'equals':self.pid}
+        task = {'key':'task_id', 'equals':'copy'}
+        explicit = {'key':'always', 'equals':'true'}
+        for conditions in ([project], [task], [explicit], [project, task, explicit]):
+            record = self.record(applies_when=conditions)
+            self.denial('EXPERIENCE_CONTRACT_INVALID', 'experience_note',
+                        {'mode':'plan','expected_revision':0,'record':record}, self.author)
+        self.assertIsNone(self.core.store.get('experience_notes', 'stable-id'))
+        self.save(self.record(applies_when=[project, {'key':'powered','equals':'true'}]))
+        # A specific task genuinely narrows a project-wide rule.
+        self.execute('experience_note', {'record': self.record(revision=2, scope='project', applies_when=[task]),
+                                         'expected_revision':1})
+        legacy = self.record('legacy', applies_when=[project])
+        for collection, key in [('experience_notes','legacy'),('experience_note_versions','legacy:0000000001')]:
+            self.core.store.put(collection, key, legacy)
+        self.assertEqual(legacy['suggestion'], self.query(section='get', experience_id='legacy')['record']['suggestion'])
+        self.assertTrue(self.save(legacy)['reused'])
+        self.assertTrue(self.save({**legacy,'revision':2,'state':'retired'}, 1)['effects_executed'])
+
     def test_condition_gap_groups_explain_unknown_without_stopping_task(self):
         self.save(self.record(reevaluate_when=[{'key': 'mode', 'equals': 'parallel'}]))
         before = self.core.store.events()

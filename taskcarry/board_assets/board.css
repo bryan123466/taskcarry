@@ -112,6 +112,14 @@ input:focus-visible {
   background: #e7efff;
   font-weight: 680;
 }
+.nav-optional {
+  color: #536171;
+  background: #edf0f3;
+  font-size: 0.75em;
+  font-weight: 500;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
 .nav:hover,
 .quiet:hover,
 .ghost:hover {

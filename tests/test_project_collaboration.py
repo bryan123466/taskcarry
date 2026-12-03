@@ -17,6 +17,38 @@ from tests.test_worker_channel import WorkerFixture
 
 
 class ProjectCollaborationTests(WorkerFixture):
+    def test_host_archives_drop_registered_chats_while_current_closed_chat_is_selectable(self):
+        from tests.test_local_board import request, running_board
+        cap = Capture(self.project, self.root)
+        live, old, archived_codex = [str(uuid4()) for _ in range(3)]
+        dbfile = self.root / '.gemini/antigravity/conversation_summaries.db'
+        dbfile.parent.mkdir(parents=True)
+        with closing(sqlite3.connect(dbfile)) as db, db:
+            db.execute('CREATE TABLE conversation_summaries (conversation_id, workspace_uris, parent_conversation_id, nesting_depth, archived)')
+            for cid in (old, live):
+                db.execute('INSERT INTO conversation_summaries VALUES (?,?,NULL,0,?)',
+                           (cid, json.dumps([self.a.as_uri()]), int(cid == old)))
+        home = self.root / '.codex'
+        home.mkdir()
+        with closing(sqlite3.connect(home/'state_5.sqlite')) as db, db:
+            db.execute('CREATE TABLE threads (id,rollout_path,cwd,archived,thread_source,source,agent_path,attached_thread_parent_id)')
+            db.execute("INSERT INTO threads VALUES (?,NULL,?,1,'user','vscode',NULL,NULL)", (archived_codex,str(self.a)))
+        with cap.store.transaction():
+            for cid in (live, old, archived_codex):
+                provider = 'codex' if cid == archived_codex else 'antigravity'
+                cap.store.put('capture_sessions', cid, {**cap.new_session(cid, provider, 'author','copy','author'),
+                                                       'generation':2,'state':'closed'})
+        with patch.dict(os.environ, {'CODEX_HOME':str(home), 'CODEX_SQLITE_HOME':str(home)}), patch.object(Path, 'home', return_value=self.root):
+            with running_board(self.project, settings_enabled=True) as server:
+                self.assertEqual([live], [s['conversation_id'] for s in request(server,'/api/capture')[1]['sessions']])
+                for cid in (old, archived_codex):
+                    code, _ = request(server,'/api/capture',body={'owner':'author','conversation_id':cid,
+                                                                  'action':'enable','generation':2},origin=server.origin)
+                    self.assertEqual(409, code)
+        # A temporarily missing host index is not retirement evidence.
+        dbfile.unlink()
+        self.assertIn(live, [s['conversation_id'] for s in cap.options()['sessions']])
+
     def test_visible_member_labels_exact_ids_and_ambiguous_role_codes(self):
         self.bind('author', 'copy', self.a, display_name='Design · Publication')
         self.bind('designer', 'art', self.b, display_name='Design · Illustration')

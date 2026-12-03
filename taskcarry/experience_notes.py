@@ -213,6 +213,21 @@ class ExperienceNotes:
         actual = prior['revision'] if prior else 0
         if expected_revision != actual or value['revision'] != actual + 1:
             fail('EXPERIENCE_REVISION_CONFLICT', 'Reread the latest experience before proposing its next revision.')
+        if kind == 'note':
+            # An unchanged legacy condition must still be pausable or retireable.
+            disabling_legacy = (prior and value['state'] in ('paused', 'retired') and
+                                value['applies_when'] == prior['applies_when'] and value['scope'] == prior['scope'])
+            scope_values = {'project_id': value['project_id']}
+            if value['scope'] == 'task':
+                scope_values['task_id'] = value['task_id']
+            def distinguishes(c):
+                if scope_values.get(c['key']) == c['equals']:
+                    return False
+                return not (c['key'].casefold() in ('always', 'always_true', 'unconditional') and
+                            c['equals'].strip().casefold() in ('true', 'yes', '1', 'always', '*'))
+            if not disabling_legacy and not any(distinguishes(c) for c in value['applies_when']):
+                fail('EXPERIENCE_CONTRACT_INVALID',
+                     'Add an applicability condition beyond the identity already fixed by the note scope.')
         return value, prior, False
 
     def apply(self, kind, payload, guards):
@@ -294,9 +309,11 @@ class ExperienceNotes:
         gaps = self.source_gaps(note)
         summary = {'experience_id': key, 'revision': note['revision'], 'content_sha256': fingerprint(note),
                    'kind': note['kind'], 'state': note['state'], 'scope': note['scope']}
+        pointer = {'experience_id': key, 'revision': note['revision'], 'details_via': 'experience_query section=get'}
         if gaps:
-            return {**summary, 'applicability': 'unknown', 'reason_codes': ['source_unavailable'],
-                    'missing_evidence': gaps, 'content_withheld': True, 'review_needed': True}
+            return {**pointer, 'applicability': 'unknown', 'reason_codes': ['source_unavailable'],
+                    'missing_evidence': gaps, 'missing_condition_groups': [], 'content_withheld': True,
+                    'review_needed': True}
         check = compare_conditions(note, values)
         count = self.feedback_count(key, note['revision'])
         review = bool(count) or 'reevaluation_condition' in check['reason_codes']
@@ -319,12 +336,10 @@ class ExperienceNotes:
             check['reason_codes'].append('note_not_active'); review = True
         if review and check['applicability'] == 'candidate':
             check['applicability'] = 'review_required'
-        # Do not inject a known-inapplicable suggestion into default work context.
-        summary['problem'] = note['problem'][:160]
-        if check['applicability'] != 'not_applicable':
-            summary['suggestion'] = note['suggestion'][:240]
-        return {**summary, **check, 'review_needed': review or check['applicability'] == 'review_required',
-                'feedback_warning': count, 'details_via': 'experience_query section=get',
+        assessment = {**pointer, **check, 'state': note['state'], 'review_needed': review, 'feedback_warning': count}
+        if check['applicability'] != 'candidate':
+            return assessment
+        return {**summary, **assessment, 'problem': note['problem'][:160], 'suggestion': note['suggestion'][:240],
                 'comparison_basis': 'caller-supplied values with exact sources; no independent semantic proof'}
 
     def feedback_count(self, key, revision):

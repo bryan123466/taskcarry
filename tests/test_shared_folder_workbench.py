@@ -83,6 +83,40 @@ class SharedFolderWorkbenchTests(unittest.TestCase):
             'turn_id':'synthetic-turn', 'evidence_path':evidence.name, 'evidence_sha256':digest_bytes(evidence.read_bytes()),
             'reviewer':'synthetic test', 'observed_at':'2026-01-01T00:00:00Z'})
 
+    def test_handoff_retires_only_the_named_chat_and_preserves_its_shared_turn(self):
+        from taskcarry.conversation_capture import Capture, recent_turns
+        from tests.test_local_board import running_board, request
+        self.install()
+        self.assertEqual('COMPLETED', self.execute(self.plan())['status'])
+        cap = Capture(self.control, self.base)
+        old, new, parallel = 'original-software', 'new-software', 'original-algorithm'
+        with cap.store.transaction():
+            for cid, task in [(old, 'software'), (new, 'software'), (parallel, 'algorithm')]:
+                session = cap.new_session(cid, 'workbuddy-remote', 'pilot', task, 'shared')
+                if cid == old:
+                    session.update(state='active', generation=1)
+                    cap.save_turn(session, None, {'turn_id':'first', 'user':'Which sample?', 'assistant':'Sample A.', 'omissions':[]})
+                cap.store.put('capture_sessions', cid, session)
+        before = recent_turns(cap.store, cap.store.get('capture_sessions', old))
+        new_target = {**self.target(new), 'replaces_thread_id':old}
+        with self.assertRaises(GovernanceError):
+            self.plan([{**new_target, 'replaces_thread_id':parallel}])
+        plan = self.plan([new_target])
+        self.assertEqual(old, plan['targets'][0]['replaces_thread_id'])
+        self.assertEqual('active', cap.store.get('capture_sessions', old)['state'])
+        for _ in range(2):
+            self.assertEqual('COMPLETED', self.execute(plan)['status'])
+        with running_board(self.control, settings_enabled=True) as server:
+            chats = request(server, '/api/capture')[1]['sessions']
+            self.assertEqual({new:'available',parallel:'available'}, {s['conversation_id']:s['state'] for s in chats})
+            code, _ = request(server, '/api/capture', body={'owner':'pilot','conversation_id':old,'generation':1,
+                                                             'action':'enable'}, origin=server.origin)
+            self.assertEqual(409, code)
+        historical = cap.store.get('capture_sessions', old)
+        self.assertEqual(('retired', 2), (historical['state'], historical['generation']))
+        self.assertEqual(before, recent_turns(cap.store, historical))
+        self.assertEqual('Sample A.', cap.store.get('capture_turn_versions', old + ':first:1')['assistant'])
+
     def another_workspace(self):
         original = self.worker
         self.worker = self.base/'another'

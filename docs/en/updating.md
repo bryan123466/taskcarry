@@ -75,7 +75,7 @@ Always upgrade **inside your original Manager Chat** — do not spin up a second
 2. **Open a fresh chat on the original working folder and paste the invite:**
    - Start a fresh chat on the **original working folder** and paste the invite right in — **when that app already has the MCP connection loaded, no reconfigure or restart is needed** *(if switching to an AI app or computer not yet connected to this project, follow the normal one-time onboarding flow: see **[Getting Started · Connect Working Chats](getting-started.md#step-3-fully-restart-once-to-activate--connect-your-working-chats)** and **[MCP Activation Steps](operation-manual.md#3-activating-mcp-after-setup--permission-guidance)** for a new local app, or **[Getting Started · Path B](getting-started.md#path-b-join-an-existing-team-project-on-another-computer)** for another computer)*.
 3. **10-second check & route future workbenches to the new chat:**
-   - Once the new chat confirms its role, last saved progress, latest shared revisions, and next step, have your Manager Chat point future workbenches to that new chat — handoff is done.
+   - Once the new chat confirms its role, last saved progress, latest shared revisions, and next step, have your Manager Chat publish the workbench to the new chat and name the old chat it replaces (`replaces_thread_id`). The old switch leaves the member card. Previously shared exchanges remain readable, and the new chat has its own sharing setting.
    - **No need to message the old chat or revoke the role:** archive it or keep it for reference *(only revoke old credentials via `membership_inactive` when retiring a remote computer)*.
 
 > *Verification note: This 3-step same-role fresh-chat continuation has been live-verified on Codex Desktop.*

@@ -12,6 +12,7 @@ WRITE = obj({"path": TEXT, "mode": {"type": "string", "enum": ["managed_section"
              "section_id": TEXT, "text": TEXT,
              "expected_sha256": {"type": ["string", "null"]}}, ("path", "text"))
 TARGET = obj({"workspace": TEXT, "task_id": TEXT, "thread_id": TEXT, "source_id": TEXT,
+              "replaces_thread_id": TEXT,
               "host": {"type": "string", "enum": ["codex", "none"]},
               "code_assessment": obj({"status": {"type": "string", "enum": ["NO_CODE_DEPENDENCY", "ALREADY_CONTAINS", "SEPARATE_CODE_PLAN_REQUIRED"]},
                                       "reason": TEXT}, ("status", "reason")),

@@ -161,6 +161,7 @@ class SharedWorkbench(Workbench):
                 'Publication alone is not consumption, native host loading, code adoption or business acceptance.')
 
     def plan_shared(self, view_id, targets):
+        from .worker_channel import channel_epoch
         self.store.assert_writable()
         self._view(view_id)
         if not isinstance(targets, list) or not 1 <= len(targets) <= 24:
@@ -168,7 +169,7 @@ class SharedWorkbench(Workbench):
         groups, rows, seen = {}, [], set()
         with self.store.guard():
             for target in targets:
-                allowed = {'workspace', 'task_id', 'thread_id', 'source_id', 'host', 'code_assessment', 'writes'}
+                allowed = {'workspace', 'task_id', 'thread_id', 'source_id', 'host', 'code_assessment', 'writes', 'replaces_thread_id'}
                 if not isinstance(target, dict) or set(target) - allowed:
                     fail('Unsupported shared target fields.', 'INVALID_ARGUMENT')
                 workspace, task_id, tid = (target.get(k) for k in ('workspace', 'task_id', 'thread_id'))
@@ -217,6 +218,21 @@ class SharedWorkbench(Workbench):
                     fail('Shared directory routing is bounded to 100 chats.', 'INVALID_ARGUMENT')
                 row = {**route, 'source_id': self.source()['source_id'], 'root': str(root), 'host': host,
                        'directory_id': did, 'previous': prior, 'code_assessment': assessment, 'writes': []}
+                if 'replaces_thread_id' in target:
+                    old_id = target['replaces_thread_id']
+                    chat_key(old_id)
+                    old = self._chat_pointer(old_id) or legacy_current_receipt(self, workspace) or {}
+                    capture = self.store.get('capture_sessions', old_id) or {}
+                    incoming = self.store.get('capture_sessions', tid) or {}
+                    epoch = channel_epoch(self.store)
+                    verified_route = (old.get('thread_id'), old.get('workspace'), old.get('task_id')) == (old_id, workspace, task_id)
+                    verified_capture = (capture.get('epoch'), capture.get('workspace_id'), capture.get('task_id')) == (epoch, workspace, task_id)
+                    if not (verified_route or verified_capture) or (verified_capture and incoming and incoming.get('owner') != capture['owner']):
+                        fail('Name the previous chat for this role, task and workspace.', 'WORKBENCH_BINDING_MISMATCH')
+                    for chat in (old_id, tid):
+                        if (self.store.get('capture_retirements', chat) or {}).get('epoch') == epoch:
+                            fail('This chat already retired; read the current handoff.', 'WORKBENCH_BINDING_MISMATCH')
+                    row['replaces_thread_id'] = old_id
                 specs = target.get('writes', [])
                 if not isinstance(specs, list) or len(specs) > 16:
                     fail('At most 16 explicit private writes per chat.', 'INVALID_ARGUMENT')
@@ -247,11 +263,16 @@ class SharedWorkbench(Workbench):
                         group['writes'].append(write)
                     row['writes'].append({'path': rel, 'sha256': write['after']})
                 rows.append(row)
+            replaced = [r['replaces_thread_id'] for r in rows if 'replaces_thread_id' in r]
+            if len(replaced) != len(set(replaced)) or set(replaced).intersection(r['thread_id'] for r in rows):
+                fail('A handoff must have distinct previous and incoming chats.', 'INVALID_ARGUMENT')
             for group in groups.values():
                 root = Path(group['root'])
                 original = legacy_current_receipt(self, group['workspace'])
                 if group['previous'] is None and original:
-                    if not any(r['thread_id'] == original['thread_id'] and r['task_id'] == original['task_id']
+                    handed_off = any(r.get('replaces_thread_id') == original['thread_id'] and
+                                     (r['workspace'], r['task_id']) == (group['workspace'], original['task_id']) for r in rows)
+                    if not handed_off and not any(r['thread_id'] == original['thread_id'] and r['task_id'] == original['task_id']
                                for r in group['router']['routes']):
                         fail('Include the existing original chat in the first shared publication; retain its task and history.',
                              'WORKBENCH_BINDING_MISMATCH')
@@ -275,7 +296,8 @@ class SharedWorkbench(Workbench):
                 self._object('workbench_plans', pid, plan)
             immutable(self._path('plans', pid + '.json'), canonical(plan))
         return {'plan_id': pid, 'view_id': view_id, 'routing': 'shared', 'effects_executed': False,
-                'targets': [{k: r[k] for k in ('workspace', 'task_id', 'thread_id', 'binding_id')} for r in rows],
+                'targets': [{k: r[k] for k in ('workspace', 'task_id', 'thread_id', 'binding_id', 'replaces_thread_id')
+                             if k in r} for r in rows],
                 'directories': [{'root': g['root'], 'writes': [{k:v for k,v in w.items() if k != 'content'} for w in g['writes']]} for g in groups.values()],
                 'plan_path': str(self._path('plans', pid + '.json'))}
 
@@ -352,6 +374,11 @@ class SharedWorkbench(Workbench):
                         directory_results.append({'workspace': row['workspace'], 'thread_id': row['thread_id'], 'task_id': row['task_id'],
                                         'status': 'PUBLISHED', 'receipt_id': receipt_id, 'view_id': plan['view_id'], 'consumer_state': 'NOT_VERIFIED'})
                     with self.store.transaction():
+                        for row in rows:
+                            if 'replaces_thread_id' in row:
+                                from .conversation_capture import retire_chat
+                                retire_chat(self.store, row['replaces_thread_id'], row['thread_id'],
+                                            row['task_id'], row['workspace'])
                         self.store.put('workbench_directory_current', group['directory_id'], expected)
                         self.store.event('shared_workbench_published', expected)
                     results.extend(directory_results)

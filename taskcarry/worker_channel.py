@@ -64,6 +64,12 @@ def allowed_tools(caller):
     return WORKER_ACTIONS if caller.role_ceiling == 'worker' else READ_ACTIONS
 
 
+def channel_epoch(store):
+    config = store.get('config', 'project')
+    return fingerprint({'control': str(store.root.resolve()), 'replica_id': config.get('replica_id'),
+                        'restore_id': config.get('recovery_restore_id')})
+
+
 class WorkerChannel:
     def __init__(self, project, caller=None):
         self.core = Core(project)
@@ -74,10 +80,7 @@ class WorkerChannel:
         self.binding = None
 
     def _epoch(self):
-        config = self.store.get('config', 'project')
-        return fingerprint({'control': str(self.core.root.resolve()),
-                            'replica_id': config.get('replica_id'),
-                            'restore_id': config.get('recovery_restore_id')})
+        return channel_epoch(self.store)
 
     def _auth(self, action):
         if self.caller is None:

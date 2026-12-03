@@ -17,7 +17,7 @@ from .agy_turns import MAX_WINDOW, completed_turn, indexed_chats, indexed_pair, 
 from .core import _linked
 from .governance_cycle import _os_lock
 from .store import GovernanceError, now
-from .worker_channel import Caller, WorkerChannel, fail, fingerprint
+from .worker_channel import Caller, WorkerChannel, channel_epoch, fail, fingerprint
 
 
 STATES = {'enable': (('available', 'closed'), 'active'), 'pause': (('active',), 'paused'),
@@ -92,6 +92,19 @@ def mark(path):
     return [stat.st_dev, stat.st_ino], stat.st_size
 
 
+def retire_chat(store, cid, successor, task, workspace):
+    """Retire capture in the same transaction as the published handoff."""
+    epoch = channel_epoch(store)
+    store.put('capture_retirements', cid, dict(conversation_id=cid, successor=successor, epoch=epoch,
+                                               task_id=task, workspace_id=workspace))
+    s = store.get('capture_sessions', cid)
+    if s and s['epoch'] == epoch and (s['task_id'], s['workspace_id']) == (task, workspace) and s['state'] != 'retired':
+        s.update(state='retired', generation=s['generation'] + 1, updated_at=now(), waiting_for_start=False)
+        s.pop('remote_pending', None)
+        s.pop('pending', None)
+        store.put('capture_sessions', cid, s)
+
+
 class Capture:
     def __init__(self, control, home=None, *, caller=None):
         self.channel = WorkerChannel(control, caller)
@@ -117,6 +130,8 @@ class Capture:
         known = {s['conversation_id'] for s in self.store.list('capture_sessions')}
         choices = {}
         connected = set()
+        epoch = self.channel._epoch()
+        retired = {r['conversation_id'] for r in self.store.list('capture_retirements') if r['epoch'] == epoch}
         roots = {}
         for binding in self.store.list('worker_bindings'):
             owner = binding['binding_id']
@@ -137,6 +152,10 @@ class Capture:
                     continue
                 for provider in (*PROVIDERS, 'codex'):
                     if provider == 'codex':
+                        retired.update(codex_capture.chats(self.home, root, archived=True))
+                    else:
+                        retired.update(indexed_chats(self.home, provider, root, archived=True))
+                    if provider == 'codex':
                         if len(assignments) != 1:
                             continue
                         hook = 'native_reader'
@@ -154,7 +173,8 @@ class Capture:
                                 generation=0, saved_turns=0, setup_required=hook == 'missing'))
         # A workspace shared by multiple assignments cannot establish which role owns a chat.
         sessions.extend(items[0] for items in choices.values() if len(items) == 1)
-        return {'sessions': sessions, 'connected': sorted(connected)}
+        return {'sessions': [s for s in sessions if s['conversation_id'] not in retired and s['state'] != 'retired'],
+                'connected': sorted(connected)}
 
     def new_session(self, cid, provider, owner, task, workspace):
         return dict(conversation_id=cid, provider=provider, owner=owner, task_id=task, workspace_id=workspace,
@@ -176,6 +196,8 @@ class Capture:
             recent, _ = codex_capture.turns(codex_capture.reader(self.home), cid, limit=1)
             frontier = recent[0][0] if recent else None
         with self.store.transaction():
+            if (self.store.get('capture_retirements', cid) or {}).get('epoch') == self.channel._epoch():
+                fail('CAPTURE_UNAVAILABLE', 'This conversation has retired from the workbench.')
             s = self.store.get('capture_sessions', cid)
             if s is None and candidate:
                 root = self.member(owner, candidate['task_id'], candidate['workspace_id'])
@@ -189,7 +211,9 @@ class Capture:
             if s['generation'] != generation or s['state'] not in before:
                 fail('CAPTURE_CHANGED', 'Refresh the conversation before changing its setting.')
             if target == 'active':
-                self.member(s['owner'], s['task_id'], s['workspace_id'])
+                root = self.member(s['owner'], s['task_id'], s['workspace_id'])
+                if s['provider'] in PROVIDERS and indexed_chats(self.home, s['provider'], root, cid, archived=True):
+                    fail('CAPTURE_UNAVAILABLE', 'The selected conversation was archived by its host.')
             if s['provider'] == 'workbuddy-remote':
                 # This source belongs to the member's device. Only the board
                 # changes consent; never discover or launch a reader on this PC.
@@ -273,6 +297,8 @@ class Capture:
                 or s['provider'] not in PROVIDERS or s['epoch'] != self.channel._epoch()):
             return False
         root = self.member(s['owner'], s['task_id'], s['workspace_id'])
+        if indexed_chats(self.home, s['provider'], root, cid, archived=True):
+            return False
         path = transcript_path(self.home, s['provider'], cid)
         identity, end = mark(path)
         start = s['cursor']
@@ -431,6 +457,8 @@ class Capture:
         actual_path = (Path(raw_path).expanduser() if raw_path.startswith('~') else workspace_path(raw_path))
         provider = next((p for p in PROVIDERS if transcript_path(self.home, p, cid) == actual_path), None)
         if not provider:
+            return
+        if indexed_chats(self.home, provider, root, cid, archived=True):
             return
         path = transcript_path(self.home, provider, cid)
         s = self.store.get('capture_sessions', cid)

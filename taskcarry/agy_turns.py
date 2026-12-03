@@ -43,7 +43,7 @@ def workspace_path(value):
     return path if path.is_absolute() else None
 
 
-def indexed_chats(home, provider, workspace, cid=None):
+def indexed_chats(home, provider, workspace, cid=None, *, archived=False):
     """Read only root conversation identities for exactly this workspace, never titles or bodies."""
     db_path = Path(home) / '.gemini' / provider / 'conversation_summaries.db'
     if not db_path.is_file() or any(_linked(p) for p in (db_path, *db_path.parents)):
@@ -67,11 +67,20 @@ def indexed_chats(home, provider, workspace, cid=None):
     try:
         with closing(sqlite3.connect(db_path.as_uri() + '?mode=ro', uri=True, timeout=0.25)) as db:
             db.create_function('matches_workspace', 1, matches)
+            columns = {row[1] for row in db.execute('PRAGMA table_info(conversation_summaries)')}
+            flags = [f'coalesce({name},0)=1' for name in ('archived', 'is_archived') if name in columns]
+            if 'status' in columns:
+                flags.append("upper(coalesce(status,'')) IN ('ARCHIVED','CONVERSATION_STATUS_ARCHIVED')")
+            if flags:
+                query += ' AND (' + ' OR '.join(flags) + ') = ?'
+                args += (int(archived),)
+            elif archived:
+                return []
             for (ident,) in db.execute(query, args):
                 try:
-                    if isinstance(ident, str) and transcript_path(home, provider, ident).is_file():
+                    if str(UUID(ident)) == ident and (archived or transcript_path(home, provider, ident).is_file()):
                         found.append(ident)
-                except (ValueError, OSError):
+                except (TypeError, AttributeError, ValueError, OSError):
                     continue
     except sqlite3.Error:
         # Some clients only implement lifecycle hooks and have no compatible index.

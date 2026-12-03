@@ -6,10 +6,10 @@ In the project manager chat on your computer, ask **“Open this project’s loc
 | --- | --- |
 | Overview | Recent shares, submissions awaiting follow-up, attached versions and receipts. |
 | Project briefing | The manager’s published snapshot, decisions and pointers. |
-| Tasks & people | Task status, members and the chat-sharing switch for each enrolled conversation. |
+| Tasks & people | Task status, members and sharing switches for current chats. Retired chats keep their previously shared turns. |
 | Shared materials | The task, author, revision and fingerprint for a source. |
-| Project experience | Conditions, evidence and outcomes within the project. |
 | Local tools | Windows Feishu group settings, local Serve/Funnel status and a manual release check. |
+| Project lessons (optional) | Explicitly recorded lessons, their conditions, source revisions and outcomes. |
 
 The board reads project records on `127.0.0.1` with SQLite `mode=ro` and `query_only`. Controls for local settings require an explicit user action. Closing a browser tab leaves enabled group reminders running. A Windows wheel installation creates `Scripts/taskcarry-board.exe`; launch it to pick the ledger folder. The portable ZIP includes `taskcarry.cmd` for the command below.
 

@@ -63,12 +63,12 @@ Speak up only for **project-level decisions** an AI cannot infer on its own (add
 | :--- | :--- | :--- |
 | **Access** | `active` / `until_revoked` | Active member; once joined remotely, credentials remain valid even after the short-lived `/join` link expires. |
 | **Access** | `revoked` / `membership_inactive` | Revoked member; both reads and writes are rejected immediately, while prior deliverables remain preserved. |
-| **Project Lessons** | `active` | Queried automatically by AIs as they work; AIs verify applicability preconditions before applying. |
+| **Project Lessons** | `active` | Available for a worker to query. The worker supplies observed conditions and reviews a matching suggestion before use. |
 | **Project Lessons** | `proposed` | Task-level draft lesson recorded by a worker, not yet promoted to project scope. |
 | **Project Lessons** | `paused` | Temporarily paused after preconditions shifted or counterexamples appeared. |
 | **Project Lessons** | `retired` | Legacy rule kept for audit history only; no longer applied by AIs. |
 
-> **Why Project Lessons stay out of your way:** Condition checks and re-evaluation run automatically over MCP as your AIs work. The **Project lessons** tab in the Local Board is simply a read-only transparency view so your AIs' rules never hide in a black box.
+> **Project lessons (optional).** A worker explicitly records a lesson with its source revisions and conditions. On query, only a matching candidate includes a suggestion. For `not_applicable`, `unknown`, or `review_required`, the result gives pointers for checking the evidence. Use `experience_query section=get` with the exact ID and revision to review the full record within your access rights.
 
 ### 4. Project Briefing, Discussion Memos & Opt-In Turn Sharing (`v0.3.0`)
 
@@ -82,6 +82,7 @@ Speak up only for **project-level decisions** an AI cannot infer on its own (add
   - Controlled centrally via the clean toggle beneath each bound member card in Machine A's Local Board (**Tasks & people** tab) — works for both **local multi-AI chats (Codex / Antigravity)** and **supported remote teammates (such as WorkBuddy on a second PC)**. Workers answer normally with zero reminders needed;
   - Saves a **rolling window of the latest 8 completed exchanges** with `0` extra LLM calls (the 9th drops the oldest), keeping **human user prompts and final visible AI replies only** (excluding tool logs, thought traces, terminal dumps, and cross-thread forwards);
   - **Strict switch timing:** Only affects completed exchanges started while the toggle is on (turning it off mid-turn blocks saving; turning it on starts from the next turn). Turning it off stops new capture while **up to 8 previously shared turns remain readable**; record important conclusions as Discussion Memos or decisions;
+  - When the host archives a chat or the manager publishes its named successor, the retired chat leaves the member’s live switch list. Already shared turns keep their existing access. Set the new chat’s sharing separately.
   - Teammates look up shared exchanges by normal role display name (`taskcarry_member_lookup`) directly without hunting for conversation IDs (querying directories and memos loads **0 raw turns** by default, pulling exact turns only on demand); turning off automatic turn sharing never stops workers from actively sharing files, submitting deliverables, or writing/replying to Discussion Memos; routine turn capture and memo updates keep group alerts **quiet by default**, firing only on regular shared deliverables.
   - **How automatic capture works under the hood (for technical readers):** The MCP transport itself remains strictly passive. On adapted clients, Codex and cross-machine WorkBuddy use a host-side completion callback (`Stop` hook) that checks the member card's switch on Machine A after each completed exchange and stores only the human prompt and final visible reply when enabled (checking and submitting over the same private HTTPS channel on remote PCs); Antigravity uses a local session sync gated by that same switch. The entire pipeline makes **0 LLM calls** and never backfills history — and because automatic capture depends on client-specific callback/session adapters, other standard-MCP apps are not auto-captured in `v0.3.0` and share context via standard MCP Discussion Memos instead.
 

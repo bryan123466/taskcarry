@@ -139,6 +139,8 @@ The new chat checks its native project, binding and task against the invitation.
 
 Once the host supplies the new chat's actual ID, the governor publishes the workbench to that chat using the [workbench routing procedure](#2-understand-inherit-and-connect). The new chat reads its own routed view and provides its own consumption evidence. Keep existing receipts with their original chats and confirm the old chat has finished any writes to the same work before the new one writes.
 
+For a confirmed handoff, use shared routing and set the new target's `replaces_thread_id` to its previously published predecessor in the same task and workspace. The publication preview names both chats. On execution the old chat leaves the live sharing controls, and its retained turns stay readable. The new chat has its own sharing setting, initially off. Omit the replacement field when two chats will keep working in parallel.
+
 ### Continue an original task when its chat cannot continue
 
 A chat that repeatedly fails during compaction or cannot open may need a new host chat while its project remains intact. Record the actual host error, last completed turn, outstanding tool operations and the coverage of readable history. Check the original task, checkpoint, current view, saved files and Git state before retrying any work. A failed response does not prove the preceding file or tool action failed. Do not reset project state, reinstall Core, repeat deliveries or restore an old database to repair a conversation.

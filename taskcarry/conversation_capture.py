@@ -566,11 +566,8 @@ class Capture:
         retained = recent_turns(self.store, s)
         keys = [cid + ':' + entry['turn_id'] for entry in retained]
         versions = [f"{name}:{entry['revision']}" for name, entry in zip(keys, retained)]
-        db = self.store._local.connection
-        placeholders = ','.join('?' for _ in retained)
         for collection, keep in (('capture_turn_index', keys), ('capture_turn_versions', versions)):
-            db.execute(f'DELETE FROM records WHERE collection=? AND key>=? AND key<? AND key NOT IN ({placeholders})',
-                       (collection, cid + ':', cid + ';', *keep))
+            self.store.prune_records(collection, cid + ':', cid + ';', keep)
         s['saved_turns'] = len(retained)
         s['last_turn'] = retained[0]['turn_id']
         for link in self.store.list('capture_topic_requests'):

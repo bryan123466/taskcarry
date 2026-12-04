@@ -32,7 +32,7 @@
 
 长对话自动压缩容易把关键细节压没；聊久了明显变慢想换个清爽新窗、换款 AI，或者让另一台电脑上的队友接着做，又得从头解释一遍。用 TaskCarry，新对话和第二台电脑都能直接从已保存的进度接着往下推。→ [3 步快速换新窗](docs/zh-CN/updating.md#四长对话压缩失忆打不开或想换款-ai-怎么办) · [跨电脑加入](docs/zh-CN/getting-started.md#路线-b在另一台电脑加入已有团队项目)
 
-![跨窗口与跨机接续故事：原对话压缩结束、切换不同 AI，或队友在另一台电脑经私网 HTTPS /join 接入（无需网盘同步数据库），都能无缝接着推进同一个未完项目。](docs/assets/story-continuity-cross-machine.zh-CN.jpg)
+![跨窗口与跨机接续故事：原对话压缩结束、切换不同 AI，或队友在另一台电脑经私网 HTTPS /join 接入（无需网盘同步数据库），都能直接接着推进同一个未完项目。](docs/assets/story-continuity-cross-machine.zh-CN.jpg)
 
 ---
 

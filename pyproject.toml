@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "taskcarry"
-version = "0.3.2"
+version = "0.3.3"
 description = "Local-first project memory, collaboration and workflow governance for AI tools"
 dynamic = ["readme"]
 requires-python = ">=3.11"

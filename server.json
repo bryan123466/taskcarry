@@ -3,7 +3,7 @@
   "name": "io.github.bryan123466/taskcarry",
   "title": "TaskCarry",
   "description": "Local project memory, checkpoints and handoffs for teams working across AI chats.",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "repository": {
     "url": "https://github.com/bryan123466/taskcarry",
     "source": "github"
@@ -12,7 +12,7 @@
     {
       "registryType": "pypi",
       "identifier": "taskcarry",
-      "version": "0.3.2",
+      "version": "0.3.3",
       "runtimeHint": "uvx",
       "transport": {"type": "stdio"},
       "packageArguments": [

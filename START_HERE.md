@@ -6,10 +6,10 @@
 
 | Platform / 平台 | Install / 安装 / 安裝 |
 | --- | --- |
-| Windows x64 | [TaskCarry-0.3.2-Windows-x64.zip](https://github.com/bryan123466/taskcarry/releases/download/v0.3.2/TaskCarry-0.3.2-Windows-x64.zip) · Python + Git included / 内含 Python 和 Git / 內含 Python 和 Git |
+| Windows x64 | [TaskCarry-0.3.3-Windows-x64.zip](https://github.com/bryan123466/taskcarry/releases/download/v0.3.3/TaskCarry-0.3.3-Windows-x64.zip) · Python + Git included / 内含 Python 和 Git / 內含 Python 和 Git |
 | Python 3.11+ · macOS / Linux / Windows | `python -m pip install taskcarry` |
 
-[All v0.3.2 files / 全部发行文件 / 所有發行檔案](https://github.com/bryan123466/taskcarry/releases/tag/v0.3.2)
+[All v0.3.3 files / 全部发行文件 / 所有發行檔案](https://github.com/bryan123466/taskcarry/releases/tag/v0.3.3)
 
 <a id="zh-CN"></a>
 <a id="已经在使用-taskcarry"></a>

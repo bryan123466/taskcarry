@@ -241,6 +241,23 @@ class Store:
                     db.execute("UPDATE store_schema SET dirty=0 WHERE name='current_records'")
         return value
 
+    def prune_records(self, collection, start_key, stop_key, keep_keys):
+        """Remove all but the retained keys in one collection's half-open range."""
+        keep_keys = tuple(keep_keys)
+        selection = ' WHERE collection=? AND key>=? AND key<?'
+        arguments = (collection, start_key, stop_key, *keep_keys)
+        if keep_keys:
+            selection += ' AND key NOT IN (' + ','.join('?' for _ in keep_keys) + ')'
+        with self.transaction(), self._connect() as db:
+            projected = self._projection_ready(db)
+            was_clean = projected and not self._projection_dirty(db)
+            removed = db.execute('DELETE FROM records' + selection, arguments).rowcount
+            if removed and projected:
+                db.execute('DELETE FROM current_records' + selection, arguments)
+                if was_clean:
+                    # Only this deletion's invalidation has been accounted for.
+                    db.execute("UPDATE store_schema SET dirty=0 WHERE name='current_records'")
+
     @staticmethod
     def _projection_ready(db):
         exists = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_schema'").fetchone()

@@ -1,4 +1,6 @@
 """Build-only resource adapter; canonical skill sources stay in skills/."""
+import re
+import tomllib
 from pathlib import Path
 
 from setuptools import setup
@@ -16,6 +18,28 @@ SKILL_REFERENCES = ("taskcarry-project-setup/references/onboarding.md",
                     "taskcarry-task-delivery/references/conditional-experience.md",
                     "taskcarry-governance-reconcile/references/daily-governance.md")
 SOURCE_ROOT = Path(__file__).resolve().parent
+
+
+def package_description():
+    """Preserve relative links offline and resolve them for the PyPI project page."""
+    readme = (SOURCE_ROOT / "README.md").read_text(encoding="utf-8")
+    repository = "https://github.com/bryan123466/taskcarry"
+    tag = "v" + tomllib.loads((SOURCE_ROOT / "pyproject.toml").read_text("utf-8"))["project"]["version"]
+    raw = f"https://raw.githubusercontent.com/bryan123466/taskcarry/{tag}/"
+
+    def absolute(match):
+        label, target = match.groups()
+        if target.startswith("#"):
+            url = f"{repository}/blob/{tag}/README.md{target}"
+        elif label.startswith("!"):
+            url = raw + target
+        elif target == "skills":
+            url = f"{repository}/tree/{tag}/skills"
+        else:
+            url = f"{repository}/blob/{tag}/{target}"
+        return f"{label}({url})"
+
+    return re.sub(r"(!?\[[^\]\n]*\])\((?![a-zA-Z][a-zA-Z0-9+.-]*:|//)([^)\s]+)\)", absolute, readme)
 
 
 class BuildWithSkills(build_py):
@@ -57,4 +81,5 @@ class BuildWithSkills(build_py):
         ]))
 
 
-setup(cmdclass={"build_py": BuildWithSkills})
+setup(cmdclass={"build_py": BuildWithSkills}, long_description=package_description(),
+      long_description_content_type="text/markdown")

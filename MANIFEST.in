@@ -1,0 +1,3 @@
+include glama.json server.json LICENSE_SCOPE.md
+prune tests
+prune taskcarry/skill_data

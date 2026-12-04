@@ -1,0 +1,71 @@
+name: Publish to PyPI and the MCP Registry
+
+# Build the release with scripts/build_trial.py --profile product --with-sdist
+# and --source-commit, then add the Windows ZIP with scripts/build_windows.py.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-discovery-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pypi:
+    if: github.ref_type == 'tag' && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch the two distributions from the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -er '.version' server.json)
+          test "$GITHUB_REF_NAME" = "v$version"
+          gh release view "$GITHUB_REF_NAME" --json isDraft,isPrerelease | jq -e '(.isDraft or .isPrerelease) | not'
+          gh release download "$GITHUB_REF_NAME" --pattern "taskcarry-${version}-py3-none-any.whl" --pattern "taskcarry-${version}.tar.gz" --dir dist
+          gh release download "$GITHUB_REF_NAME" --pattern taskcarry-release.json --dir "$RUNNER_TEMP"
+          python .github/scripts/verify-pypi.py "$RUNNER_TEMP/taskcarry-release.json" --directory dist
+      - name: Upload using the project's PyPI Trusted Publisher
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
+        with:
+          packages-dir: dist/
+          skip-existing: true
+
+  registry:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Confirm both hashes and the ownership marker on PyPI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --pattern taskcarry-release.json --dir "$RUNNER_TEMP"
+          python .github/scripts/verify-pypi.py "$RUNNER_TEMP/taskcarry-release.json" --pypi
+      - name: Install the official MCP publisher
+        run: |
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/$archive" "https://github.com/modelcontextprotocol/registry/releases/download/v1.8.21/$archive"
+          echo "ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59  $RUNNER_TEMP/$archive" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" mcp-publisher
+      - name: Publish the checked descriptor using GitHub OIDC
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish server.json

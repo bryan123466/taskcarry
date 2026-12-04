@@ -1,5 +1,9 @@
 # TaskCarry
 
+[![TaskCarry MCP server](https://glama.ai/mcp/servers/bryan123466/taskcarry/badges/score.svg)](https://glama.ai/mcp/servers/bryan123466/taskcarry)
+
+<!-- mcp-name: io.github.bryan123466/taskcarry -->
+
 [English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md)
 
 > **Run multiple AIs on one project — stop playing messenger, zero background token loops.**

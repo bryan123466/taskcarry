@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 from taskcarry import __version__
 
 ROOT_FILES = {"README.md", "README.zh-CN.md", "README.zh-TW.md", "START_HERE.md", "LICENSE", "LICENSE_SCOPE.md", "SECURITY.md", "CONTRIBUTING.md", "pyproject.toml", "setup.py", ".gitignore", ".gitattributes", "AGENTS.md"}
+ROOT_FILES.update({"glama.json", "server.json", "MANIFEST.in"})
 DIRECTORIES = {"taskcarry", "skills", "docs", "templates", "examples", "tests", "scripts", ".github"}
 HTTPS_MODULES = {"taskcarry_https/" + name + ".py" for name in
                  ("__init__", "consent", "reader", "review", "server", "team", "team_host", "web_host")}
@@ -459,8 +460,8 @@ def build_dependencies():
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError as exc:
             raise RuntimeError(f"Build environment lacks {name}; use a dedicated build environment") from exc
-    if int(versions["setuptools"].split(".")[0]) < 68:
-        raise RuntimeError("setuptools >= 68 is required by pyproject.toml")
+    if int(versions["setuptools"].split(".")[0]) < 77:
+        raise RuntimeError("setuptools >= 77 is required by pyproject.toml")
     return versions
 
 
@@ -546,7 +547,7 @@ def archive_members(contents, profile, wheel, source_commit):
     return members
 
 
-def build(destination, replace=False, deny_tokens=(), profile="source", source_commit=None):
+def build(destination, replace=False, deny_tokens=(), profile="source", source_commit=None, with_sdist=False):
     # No output or source mutation before the required evidence is present.
     contents, screening = snapshot(deny_tokens, source_commit)
     if profile not in {"source", "product"}:
@@ -569,7 +570,12 @@ def build(destination, replace=False, deny_tokens=(), profile="source", source_c
             target = stage / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
-        subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-index", "--no-deps", "--no-build-isolation", "--wheel-dir", str(output), str(stage)], check=True, timeout=180)
+        if with_sdist:
+            # The build frontend builds the wheel from the sdist by default.
+            subprocess.run([sys.executable, "-m", "build", "--no-isolation", "--outdir", str(output),
+                            str(stage)], check=True, timeout=180)
+        else:
+            subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-index", "--no-deps", "--no-build-isolation", "--wheel-dir", str(output), str(stage)], check=True, timeout=180)
         wheels = list(output.glob("*.whl"))
         if len(wheels) != 1:
             raise RuntimeError("Expected exactly one newly built wheel")
@@ -589,6 +595,8 @@ def build(destination, replace=False, deny_tokens=(), profile="source", source_c
             if zipped.testzip() is not None or any(zipped.read(name) != data for name, data in payloads.items()):
                 raise RuntimeError("Archive bytes differ from the expected payload")
         candidates = [archive, wheels[0]]
+        if with_sdist:
+            candidates.append(output / (prefix + ".tar.gz"))
         if source_commit is not None:
             from taskcarry.updates import build_release_manifest, MANIFEST_NAME
             release_manifest = build_release_manifest(__version__, source_commit,
@@ -626,6 +634,7 @@ if __name__ == "__main__":
     parser.add_argument("--deny-token", action="append", default=[], help="Additional private term excluded from release")
     parser.add_argument("--profile", choices=["source", "product"], default="source", help="Product omits maintainer evidence and bundles the installable wheel")
     parser.add_argument("--source-commit", help="Exact reviewed source SHA; verify all source bytes and emit the separate update manifest")
+    parser.add_argument("--with-sdist", action="store_true", help="Use the build frontend to produce both PyPI distributions and include them in the release manifest")
     arguments = parser.parse_args()
     if arguments.check:
         content, screening = snapshot(arguments.deny_token, arguments.source_commit)
@@ -636,4 +645,4 @@ if __name__ == "__main__":
     elif not arguments.out:
         parser.error("--out is required unless --check is used")
     else:
-        print(json.dumps(build(arguments.out, arguments.replace, arguments.deny_token, arguments.profile, arguments.source_commit), indent=2))
+        print(json.dumps(build(arguments.out, arguments.replace, arguments.deny_token, arguments.profile, arguments.source_commit, arguments.with_sdist), indent=2))

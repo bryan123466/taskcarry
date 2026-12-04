@@ -1,11 +1,23 @@
 # Getting Started
 
-No complex terminal choreography, and no need to restart an ongoing project. **Keep one unzipped package folder per computer as your toolkit, start a fresh Manager Chat on a blank folder for your project, and send one sentence to get going.**
+Install TaskCarry once per computer. Use the same installation for each chat on that computer.
 
-Pick the path that fits your computer:
+<a id="install"></a>
 
-- **Path A: Start / manage projects on your computer** (set up a local **Manager Chat**, connect any number of AI apps or working chats, and open the Local Board anytime)
-- **Path B: Join an existing team project from another computer** (Prerequisite: both computers on the same private Tailscale network and Machine A's Manager Chat started `Tailscale Serve`; **never** create a second Manager Chat on Machine B)
+**Windows x64.** From the [latest release](https://github.com/bryan123466/taskcarry/releases/latest), download the ZIP ending in `-Windows-x64.zip` and extract it to a fixed folder. It includes Python and Git. Give your AI chat the extracted folder path.
+
+**Python 3.11+ on macOS, Linux, or Windows.** Use a virtual environment in a folder you intend to keep. On macOS or Linux you can create it with `python3 -m venv .venv` and activate it with `source .venv/bin/activate`. Run these commands in the active environment.
+
+```sh
+python -m pip install taskcarry
+python -m taskcarry --help
+python -c "import sys; print(sys.executable)"
+```
+
+The last command prints the interpreter path. Give your chat that path wherever this guide asks for the **toolkit path**.
+
+- [Start a project on this computer](#manage) if it will hold the project ledger.
+- [Join an existing project from another computer](#join) if you have an invitation from its manager.
 
 ---
 
@@ -23,18 +35,18 @@ Whenever a step below says **"start a new chat window on a folder in your AI app
 
 ---
 
+<a id="manage"></a>
+
 ## Path A: Start / Manage Projects on Your Computer (3 Steps)
 
-### Step 1: Prepare two folders (toolkit package + this project's sole ledger)
-1. **Unzip the package:** Download the latest TaskCarry package (the Windows x64 archive bundles pinned Python and MinGit) and extract it into a **fixed folder (shared toolkit — note its path)**;
-2. **Create a ledger folder for this project:** Create a separate **blank folder (this project's sole ledger)** — we recommend not reusing a folder that other AI chat windows are already working in.
+### Step 1 · Create the project’s ledger folder
 
-> *Managing multiple independent projects on one computer?* Create a separate **blank folder (each project's own sole ledger)** and dedicated Manager Chat per project, while reusing the exact same TaskCarry toolkit path — see **[Operation Manual · Managing Multiple Projects & Folder Layout](operation-manual.md#1-managing-multiple-projects--folder-layout-toolkit-ledger--workspaces)**.
+Create a new, empty folder outside the code repository. This folder holds the project ledger. Each project gets its own ledger and manager chat, and the computer can reuse the same TaskCarry installation.
 
 ### Step 2: Start a Manager Chat on that blank folder and send one sentence
-Using the table above, start a new chat window in your AI app on that new **blank folder (this project's sole ledger)**, and send (copy the package path or drag the extracted folder right into the input box):
+Use the table above to open a new chat on the ledger folder. Substitute the ZIP folder or the Python interpreter path you noted during installation.
 
-> **"I downloaded TaskCarry at `[package path]`. Please follow the instructions inside to set up this folder as the Manager Chat for my project."**
+> “TaskCarry is installed at `[toolkit path]`. Please set up this folder as my project’s manager workspace.”
 
 > *Tip:* Because the Manager Chat coordinates scope, setup, and reviews across the project, **use one of your stronger flagship models for this Manager Chat** — everything downstream will run much more smoothly.
 
@@ -44,17 +56,19 @@ The AI will ask whether you want to manage a project or join an existing one —
 1. **Activate MCP (universal 3 steps):**
    - Approve the previewed MCP config write;
    - **Fully restart your AI app once** (on Windows, quit completely from the bottom-right system tray before reopening; on macOS, press `⌘+Q` to quit and reopen — closing only the window is not enough);
-   - Return to the same chat and click **Trust** if prompted (see **[Operation Manual · Section 6.3](operation-manual.md#3-activating-mcp-after-setup--permission-guidance)** for app-specific notes & verification criteria).
+   - Return to the original chat and click **Trust** if prompted.
 2. **Connect any number of working chats (existing chats stay put; new roles get blank folders):**
    - Your **Manager Chat** gives you a short **join prompt**.
    - **Existing working chats:** Leave them in their **existing folders (original workspaces)** and paste the join prompt right in (1, 2, or more — even across different AI apps);
    - **Starting a brand-new worker chat:** We recommend creating a dedicated **blank folder (new worker's workspace)**, starting a new chat window on that folder in your AI app, and pasting the join prompt there.
-   - **Activation note:** The join prompt already includes this project's sole ledger path. After pasting it and approving the member MCP config write, **fully restart that AI app once**, return to the chat, and confirm it reports your project and role ([see Operation Manual for app config locations & verification](operation-manual.md#3-activating-mcp-after-setup--permission-guidance)).
+   - After approving the member connection, fully restart that AI app, return to the same chat, and ask it to report the project and role through its new connection.
 3. **Open the Local Board & optionally enable chat sharing (`v0.3.0`):**
-   - Ask your manager to **open the local project board**. On Windows, the portable ZIP supplies `taskcarry.cmd --project "<project-folder>" board --open`. A wheel installation also supplies `Scripts/taskcarry-board.exe`.
+   - Ask the manager to **open the local project board**. The Windows archive provides `taskcarry.cmd --project "<ledger folder>" board --open`. For a pip installation, use `python -m taskcarry --project "<ledger folder>" board --open` in the same environment.
    - **Chat turns stay private by default:** To let other AIs read a chat's latest 8 visible exchanges, flip the toggle beneath that member card in Local Board → **Tasks & people** (works for both local and supported remote teammates — no app restart needed).
 
 ---
+
+<a id="join"></a>
 
 ## Path B: Join an Existing Team Project on Another Computer
 
@@ -62,20 +76,25 @@ The AI will ask whether you want to manage a project or join an existing one —
 > 1. **Put both PCs on the same private Tailscale network (Tailnet):** Install [Tailscale](https://tailscale.com/download) on both PCs and sign in with the same account or join **[the same team Tailnet (setup steps)](operation-manual.md#how-to-set-up-a-private-tailscale-network-tailnet)**, confirming both show online;
 > 2. **Generate a `/join` invite on Machine A:** Tell Machine A's **Manager Chat**: *"Start the cross-machine team entry with Tailscale Serve and generate a `/join` invitation for another computer."* (Verifies private device identity — no shared disk, no cloud-synced SQLite.)
 >
-> **Golden rules:** **Never** create a second Manager Chat on Machine B. Even if you run multiple AI apps or chats on Machine B, keep just one unzipped copy of the package per computer and note its path.
+> Machine A keeps the ledger and the manager chat. All roles on Machine B can use one local installation of TaskCarry.
 
-### Step 1: Extract the same unified package on Machine B
-Unzip the same TaskCarry package into a **fixed folder (shared toolkit — note its path)**.
+### Step 1 · Locate TaskCarry on Machine B
+
+If this computer still needs TaskCarry, use the [installation instructions](#install) above. Use the ZIP folder or interpreter path on **Machine B** when giving the invitation to a chat.
 
 ### Step 2: Claim the `/join` invite based on your setup
-- **Case 1 · Starting a brand-new working chat on Machine B:** We recommend creating a dedicated **blank folder (new worker's workspace)** and starting a new chat window on that folder in your AI app (we recommend not using the extracted package folder directly as a workspace), then sending both the package path and invite: **"I downloaded TaskCarry at `[Machine B package path]`. Please follow the instructions inside and use this `/join` invite to connect this conversation as a member of the existing project: `[paste Machine A's https://…/join invite]`"**;
-- **Case 2 · Connecting an existing, in-progress chat on Machine B:** No need to move it! Go straight back to **that existing working chat (no need to change its folder/workspace)** and send both the extracted package path and Machine A's `/join` invite (e.g., *"Follow the instructions in `[Machine B package path]` and use this `/join` invite to connect this conversation as a member of the existing TaskCarry project."*). Your AI writes the member MCP config (to that folder or your AI app's user-level MCP config — [see Operation Manual](operation-manual.md#3-activating-mcp-after-setup--permission-guidance)), preserving your existing history and files;
-- **Case 3 · Running 2+ separate roles or chats on Machine B:** Keep just one unzipped copy of the package per computer, ask Machine A's Manager Chat for a separate `/join` invite per role, and claim each from a fresh chat window started on its own **blank folder (new worker's workspace)** or from its existing chat window (no need to change its folder/workspace), passing the same package path + matching `/join` invite.
+- **New role.** Open a new chat on an empty working folder for that role.
+- **Existing chat.** Keep using it in its current working folder.
+- **Several roles.** Ask the manager for a separate invitation for each role and paste it into the corresponding chat.
+
+Give the selected chat both its local toolkit path and the invitation.
+
+> “TaskCarry is installed at `[Machine B toolkit path]`. Join the existing project from this chat using `[paste Machine A’s /join invitation]`.”
 
 Review the preview (project name, assigned role, config scope, and server name) and approve writing the local member MCP config *(trust the preview contract during normal onboarding — no need to audit source files)*.
 
 ### Step 3: Fully restart & trust once, then start working
-Right after the write completes, **fully restart your AI app once** (on Windows, quit completely from the bottom-right system tray before reopening; on macOS, press `⌘+Q` to quit and reopen), return to the same chat, click **Trust** if prompted, and verify it accurately reports your project and role ([see Operation Manual for app-specific config notes](operation-manual.md#3-activating-mcp-after-setup--permission-guidance)).
+After approving the settings, fully quit and reopen the AI app. On Windows, exit from the system tray if the app is still running. On macOS, use `⌘+Q`. Return to the same chat and click **Trust** if prompted.
 
 > *Cross-machine recent-8-turn sharing (e.g., WorkBuddy):* Off by default after joining — whenever you want it on, flip that member card's switch inside Machine A's Local Board and keep chatting normally on Machine B/C.\
 > *Need to revoke access later?* Tell Machine A's Manager Chat *"Revoke access for [member]"* — reads and writes immediately return `membership_inactive` without interrupting teammates or losing prior work (see [Operation Manual · Advanced 2](operation-manual.md#advanced-2-invite-another-computer-to-join-your-team-tailscale-serve--join)).
@@ -88,7 +107,7 @@ Ask any connected chat one plain question:
 - **Ask your Manager Chat:** *"Which working chats have joined, and what is each one working on?"*
 - **Ask a Working Chat:** *"Check my role, current task, and latest shared sources."*
 
-If it accurately reports your project, role, and status, you're live!
+Ask the chat to use its native TaskCarry connection. When it reports the expected project and role, the connection is working. For app-specific settings, reload or trust prompts, see [MCP activation by AI app](operation-manual.md#3-activating-mcp-after-setup--permission-guidance).
 
 ---
 

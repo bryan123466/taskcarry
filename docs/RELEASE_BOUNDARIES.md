@@ -53,7 +53,7 @@ Chat sharing defaults to off. When enabled for a chat, Codex and WorkBuddy use a
 - Installing or updating tools and Skills does not merge business Git history. Receiving results and adopting them into a selected workspace use their own reviewed plans. Saved setup diagnostics describe files on disk and do not prove that an existing host process loaded a newly installed version.
 
 
-[Quick start](en/getting-started.md) · [Operation manual](en/operation-manual.md) · [Updating and continuation](en/updating.md) · [SHA256SUMS.txt](https://github.com/bryan123466/taskcarry/releases/download/v0.3.0/SHA256SUMS.txt)
+[Quick start](en/getting-started.md) · [Operation manual](en/operation-manual.md) · [Updating and continuation](en/updating.md) · [Latest release checksums](https://github.com/bryan123466/taskcarry/releases/latest/download/SHA256SUMS.txt)
 
 <a id="zh-CN"></a>
 
@@ -106,7 +106,7 @@ Windows 飞书提醒按需开启，仅转发已提交共享事件的元数据，
 - 安装或更新工具与技能不会合并业务 Git 历史。接收成果、将其更新到选定工作区，都使用各自需要检查的计划。安装诊断说明磁盘上的文件状态，不证明已有宿主进程已经加载新版本。
 
 
-[快速上手](zh-CN/getting-started.md) · [操作手册](zh-CN/operation-manual.md) · [更新与接续](zh-CN/updating.md) · [SHA256SUMS.txt](https://github.com/bryan123466/taskcarry/releases/download/v0.3.0/SHA256SUMS.txt)
+[快速上手](zh-CN/getting-started.md) · [操作手册](zh-CN/operation-manual.md) · [更新与接续](zh-CN/updating.md) · [最新发行版校验表](https://github.com/bryan123466/taskcarry/releases/latest/download/SHA256SUMS.txt)
 
 <a id="zh-TW"></a>
 
@@ -159,4 +159,4 @@ Windows 飛書提醒按需開啟，僅轉送已提交共享事件的中繼資料
 - 安裝或更新工具與技能不會合併業務 Git 歷史。接收成果、將其更新到選定工作區，都使用各自需要檢查的計畫。安裝診斷說明磁碟上的檔案狀態，不證明既有宿主程序已經載入新版本。
 
 
-[快速上手](zh-TW/getting-started.md) · [操作手冊](zh-TW/operation-manual.md) · [更新與接續](zh-TW/updating.md) · [SHA256SUMS.txt](https://github.com/bryan123466/taskcarry/releases/download/v0.3.0/SHA256SUMS.txt)
+[快速上手](zh-TW/getting-started.md) · [操作手冊](zh-TW/operation-manual.md) · [更新與接續](zh-TW/updating.md) · [最新發行版校驗表](https://github.com/bryan123466/taskcarry/releases/latest/download/SHA256SUMS.txt)

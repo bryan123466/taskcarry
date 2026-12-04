@@ -53,13 +53,11 @@
 
 ## 三步開始
 
-不用推倒正在做的專案，也不用一上來折騰複雜設定（完整步驟請看 **[快速上手](docs/zh-TW/getting-started.md)**）：
+1. **安裝 TaskCarry**。Windows x64 使用者可從[最新發行頁](https://github.com/bryan123466/taskcarry/releases/latest)下載檔名以 `-Windows-x64.zip` 結尾的壓縮檔，解壓縮到固定位置。套件內含 Python 和 Git。macOS、Linux 或已安裝 Python 3.11+ 的 Windows 使用者，也可以在虛擬環境中執行 `python -m pip install taskcarry`。
+2. **建立管家對話**。在程式碼儲存庫外新建一個空白資料夾，用 AI 應用程式開啟它，這裡用來存放專案帳本。把工具包的解壓縮路徑或安裝 TaskCarry 的 Python 直譯器路徑交給 AI，再說「請在這裡建立專案管家，給我的工作對話一份加入邀請」。
+3. **接入工作對話**。把邀請貼到原本的工作對話，確認設定後依提示重新載入應用程式，請它說出專案與角色。想看團隊進度時，告訴管家「開啟本機看板」。
 
-1. **下載並啟動**：[下載最新安裝包](START_HERE.md#download)，解壓到一個固定資料夾（全電腦共用工具箱）；另新建一個空白資料夾*（獨立於現有程式碼庫之外的本專案唯一總帳）*，在你的 AI 應用程式裡用這個資料夾開啟新對話並說一句：「我下載了 TaskCarry 在 `[安裝包解壓路徑]`，請按照裡面的說明帶我開始。」
-2. **接上你正在用的 AI 對話**：完整重啟一次 AI 應用程式後，把簡短加入提示貼進你正在用的其他視窗（不限數量，也可以是不同品牌的 AI），大家留在原地繼續工作。
-3. **隨時接續，隨時看全域**：下次回到工作視窗只需說一句「我們接著做」，就能接著準確版本往下推進；想看整體進展時，說一句「打開這個專案的本地看板」即可。
-
-> **想在另一台電腦加入已有專案，或從舊版升級？** 完整步驟（含各桌面 AI 應用程式開啟資料夾快速鍵、跨機加入與升級）請看[快速上手](docs/zh-TW/getting-started.md)、[操作手冊](docs/zh-TW/operation-manual.md)與[更新與接續](docs/zh-TW/updating.md)。
+第一次使用或從另一台電腦加入，請看[快速上手](docs/zh-TW/getting-started.md)。原對話變慢時，可依[同角色三步換窗](docs/zh-TW/updating.md#四長對話壓縮失憶打不開或想換款-ai-怎麼辦)繼續工作。
 
 ---
 
@@ -122,7 +120,7 @@ TaskCarry 自身就是用 TaskCarry 組織跨工具、跨機器的多 AI 協作�
 - **多 AI 本機 + 跨機協同與最近 8 輪完整問答共享（已實測，分項範圍見下方支援表）**：實機驗證涵蓋 **Codex 桌面端**（A 機）、**Antigravity 桌面端**（A 機，工作區級 `.agents/mcp_config.json`）與 **WorkBuddy**（另一台實體 Windows 電腦經私網 `Tailscale Serve` HTTPS `/join`）——涵蓋依角色名查找隊友（`taskcarry_member_lookup`）、跨 AI 討論紀要往返（發起 → 回覆 → 原視窗讀回）、滾動最近 8 輪完整問答雙向互讀（含長回覆完整正文核驗）、Antigravity 完整開啟 → 暫停（不回填）→ 恢復 → 關閉對照、Codex 與跨機 WorkBuddy 開啟/關閉對照（關閉後停止新增且舊輪仍可讀、主動共享與交稿不受影響）、單點即時撤權（`membership_inactive`）、同角色原工作區 3 步快速換新窗（Codex 實機驗過免重配 MCP 無縫接續），以及零模型呼叫的飛書簽名群提醒（同批多份合併為 1 則；開啟登入後自動恢復後，下次登入 Windows 繼續發送）。
 - **條件經驗真實閉環（已實測）**：工作者原生登記帶前提與反例的經驗，經審核提升為全專案共享經驗，下游工作者先核對適用前提再決定複用與依版次回饋，證據不足時如實保留 `unknown` 而不編造結論。 本次修補已用回歸測試驗證 `unknown` 與 `review_required` 預設扣留建議正文。
 - **受限網頁 AI 遠端協作（已實測）**：已透過獨立 `Tailscale Funnel /mcp` 入口完成 Gemini 網頁自訂應用程式的遠端資料讀取、修訂回交與收件處置讀回。
-- v0.3.0 的 759 項不同回歸案例驗證**確定性帳本與協定契約一致性**（Windows 通過 753 項，Ubuntu 通過其餘 6 項檔案系統符號連結案例）。本修補追加專項回歸。此處統計工程行為，未測試第三方模型的端對端任務得分。 兩種 ZIP 均從空資料夾驗證啟動，並驗證了 v0.2.0 檢查點還原。 [五職責模擬範例](examples/vision-drone-governance/simulation/README.zh-TW.md) · [發行檔案校驗表](https://github.com/bryan123466/taskcarry/releases/download/v0.3.1/SHA256SUMS.txt)
+- v0.3.0 的 759 項不同回歸案例驗證**確定性帳本與協定契約一致性**（Windows 通過 753 項，Ubuntu 通過其餘 6 項檔案系統符號連結案例）。本修補追加專項回歸。此處統計工程行為，未測試第三方模型的端對端任務得分。 兩種 ZIP 均從空資料夾驗證啟動，並驗證了 v0.2.0 檢查點還原。 [五職責模擬範例](examples/vision-drone-governance/simulation/README.zh-TW.md) · [最新發行版校驗表](https://github.com/bryan123466/taskcarry/releases/latest/download/SHA256SUMS.txt)
 
 ### AI 用戶端實測支援表（`v0.3.0`）
 
@@ -169,7 +167,7 @@ TaskCarry 自身就是用 TaskCarry 組織跨工具、跨機器的多 AI 協作�
 | 跨機與遠端說明 | [Guide](docs/en/remote-and-multicomputer.md) | [跨机与远端说明](docs/zh-CN/remote-and-multicomputer.md) | [跨機與遠端說明](docs/zh-TW/remote-and-multicomputer.md) |
 | 維護專案 | [Maintenance](docs/en/governance-maintenance.md) | [维护项目](docs/zh-CN/governance-maintenance.md) | [維護專案](docs/zh-TW/governance-maintenance.md) |
 
-[CLI / MCP 參考](docs/COMMANDS.md) · [公開技能](skills) · [實際能力範圍](docs/RELEASE_BOUNDARIES.md) · [Issues](https://github.com/bryan123466/taskcarry/issues) · [參與貢獻](https://github.com/bryan123466/taskcarry/blob/v0.3.0/CONTRIBUTING.md) · [安全說明](SECURITY.md)
+[CLI / MCP 參考](docs/COMMANDS.md) · [公開技能](skills) · [實際能力範圍](docs/RELEASE_BOUNDARIES.md) · [Issues](https://github.com/bryan123466/taskcarry/issues) · [參與貢獻](https://github.com/bryan123466/taskcarry/blob/main/CONTRIBUTING.md) · [安全說明](SECURITY.md)
 
 ## 開源授權
 

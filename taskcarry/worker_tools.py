@@ -1,4 +1,12 @@
 """Public tool shapes for the project governor/worker channel."""
+
+TURN_READ_GUIDANCE = (
+    "If an expected turn is missing, delayed, or sharing is off, report the gap to the user. "
+    "Do not inspect other chats through desktop automation, screenshots, or private client files "
+    "without separate, explicit user authorization."
+)
+
+
 def schema(properties=None, required=()):
     return {'type': 'object', 'properties': properties or {}, 'required': list(required), 'additionalProperties': False}
 
@@ -102,7 +110,10 @@ DESCRIPTIONS.update({
     'overview_publish': 'Governor: plan then execute a curated snapshot. Each entry has id, kind (workline/milestone/decision), title, summary and optional owner, state, task_id, sources, decision, audience. Identical entries keep their revision.',
     'discussion': 'Find a discussion by participant, topic, task, date or state. Resolve a role name with member_lookup for the participant filter. Start with the memo; request a topic_id and exact revision for its summary, decision, sources and optional conversation pointer. No transcript is preloaded.',
     'discussion_update': 'Plan then execute a topic or reply on your assigned task/workspace. Supply topic_id, expected_revision and record with action (open/update/reply/resolve/archive/reopen), summary and title for a new topic. Resolve requires a current decision pointer. Set include_current_turn for an exact link after your enrolled conversation finishes. Optional notify requests a team reminder.',
-    'turn_read': 'Check sharing for your bound chats, or use member_lookup to resolve another role name to its owner binding ID. Pass owner to find their shared chats and conversation_id to list the last 8 shared exchanges without loading text. For an exact question and final reply pass conversation_id, turn_id, revision and optional offset. The local adapter handles consent.',
+    'turn_read': ('Check sharing for your role, or use taskcarry_member_lookup for a teammate\'s binding ID '
+                  'and pass it as owner to find their shared chats. Pass conversation_id for an index of the last '
+                  '8 shared turns. Add turn_id and revision for the exact question and final reply (page by offset). '
+                  + TURN_READ_GUIDANCE),
 })
 
 READ_ACTIONS = frozenset({'worker_brief', 'source_read', 'identify', 'doctor', 'context', 'status', 'agenda', 'experience_query',

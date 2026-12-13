@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import queue
+import re
 import subprocess
 import threading
 import time
@@ -17,7 +18,7 @@ import time
 from .store import GovernanceError
 
 
-TESTED_CODEX_VERSIONS = ('0.166.0-alpha.6', '0.171.0-alpha.13.2')
+TESTED_CODEX_VERSIONS = ('0.166.0-alpha.6', '0.171.0-alpha.13.2', '0.174.0-alpha.17')
 METHODS = frozenset(('initialize', 'thread/list', 'thread/read', 'thread/turns/list', 'thread/items/list'))
 MAX_BYTES = 2 * 1024 * 1024
 
@@ -167,6 +168,7 @@ class CodexHost:
         self.executable, self.home = path.resolve(), home.resolve()
         self.timeout, self.max_bytes = timeout, max_bytes
         self.env = dict(os.environ, CODEX_HOME=str(self.home), CODEX_SQLITE_HOME=str(self.home))
+        self.reported_version = None
 
     def _version(self):
         child = _Process([str(self.executable), '--version'], self.home, self.env, self.timeout, 16384)
@@ -179,12 +181,9 @@ class CodexHost:
                 if kind == 'line':
                     output.append(value.decode('utf-8', errors='replace'))
             value = '\n'.join(output).strip()
-            version = value.removeprefix('codex-cli ')
-            if version not in TESTED_CODEX_VERSIONS:
-                raise GovernanceError('HOST_VERSION_UNVERIFIED', 'This Codex version has not passed the history adapter contract.',
-                                      {'reported_version': value, 'tested_versions': list(TESTED_CODEX_VERSIONS),
-                                       'fallback': 'Use host-provided read tools or a selected handoff.'})
-            return version
+            match = re.fullmatch(r'(?:codex-cli )?(\d+(?:\.\d+){1,3}(?:[-+][a-zA-Z0-9.+_-]+)?)', value)
+            self.reported_version = match[1] if match and len(match[1]) <= 80 else 'unreported'
+            return self.reported_version
         finally:
             child.close()
 
@@ -212,6 +211,8 @@ class CodexHost:
                                           {'method': message['method']})
                 continue
             if 'error' in message:
+                if not isinstance(message['error'], dict):
+                    raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex returned an invalid error object.')
                 raise GovernanceError('HOST_REQUEST_FAILED', 'The Codex history request failed.',
                                       {'method': method, 'original_error': message['error']})
             if not isinstance(message.get('result'), dict):
@@ -226,11 +227,14 @@ class CodexHost:
             handshake = self._request(child, 'initialize', {
                 'clientInfo': {'name': 'taskcarry_history_reader', 'version': '1.0.0'},
                 'capabilities': {'experimentalApi': True}}, 1)
+            if not isinstance(handshake.get('userAgent'), str) or not handshake['userAgent'].strip():
+                raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex initialization did not identify its server.')
             child.send({'method': 'initialized', 'params': {}})
             results = [self._request(child, method, params, number)
                        for number, (method, params) in enumerate(requests, 2)]
             return {'source': {'kind': 'codex_local_app_server', 'executable': str(self.executable),
                                'codex_home': str(self.home), 'version': version,
+                               'previously_tested_version': version in TESTED_CODEX_VERSIONS,
                                'id': hashlib.sha256(str(self.home).encode()).hexdigest()},
                     'handshake': handshake, 'results': results, 'read_methods_only': True,
                     'agent_turn_started': False, 'host_startup_may_write_caches': True,
@@ -260,9 +264,11 @@ class CodexHost:
 
     @staticmethod
     def _validate_page(page, limit):
-        if not isinstance(page.get('data'), list) or len(page['data']) > limit:
+        if (not isinstance(page, dict) or not isinstance(page.get('data'), list) or len(page['data']) > limit
+                or not all(isinstance(row, dict) for row in page['data'])):
             raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex returned an invalid or oversized page.')
-        if page.get('nextCursor') is not None and not isinstance(page['nextCursor'], str):
+        if page.get('nextCursor') is not None and (not isinstance(page['nextCursor'], str)
+                                                    or not 1 <= len(page['nextCursor']) <= 8192):
             raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex returned an invalid cursor.')
 
     def read_thread(self, thread_id, limit=20, cursor=None):

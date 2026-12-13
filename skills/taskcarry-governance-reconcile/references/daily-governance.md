@@ -47,6 +47,14 @@ Keep the durable prompt self-contained: source routes, responsibilities, task bo
 
 Report runtime/method identity separately from custom project rules. Next-work suggestions follow the chosen coordination role. Optional remote/cloud work follows explicit destination/scope and existing authorization. Capture, local validation, upload, download and independent restore have separate results. Never treat a synced live state database or active Git metadata as a sealed backup.
 
+## Weekly review of received versions
+
+Use the original manager's existing report slot on the project's selected weekday when this review is enabled. Choose up to three distinct received file versions, oldest first by the actual intake event. Match the reference, revision and content fingerprint to the delivery itself. Check recorded downstream reads and later work that explicitly used that version. Exclude author reads, intake review and the audit itself. Record unknown when the register or its coverage is incomplete.
+
+Review each original against the scope promised at intake. Record the actual count, distinct handbacks, original errors, later staleness and gaps with evidence. Keep a separate list of completed versions so retries and extra manual runs skip them. An extra run contributes real samples and leaves the natural weekly count and schedule intact. With no eligible samples, record zero in that week's result.
+
+Apply an established local remedy within the project's authorization and check the effect. Send reproducible toolkit faults through the project's engineering channel. Retire a workaround after confirming the corrected build in ordinary use under the original conditions. Keep a private candidate installation and a public release as separate decisions.
+
 ## Pick up chats that joined this project
 
 Use this check during normal absorption and report slots and when the user asks which chats have joined. The invitation is the user's selection. The check uses receipts registered by those working chats in this control. Keep unselected host chats outside its scope.

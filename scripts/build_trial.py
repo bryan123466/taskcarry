@@ -312,7 +312,11 @@ def validate_download_entry(contents):
     """Refuse a product whose current download sends users to another version."""
     entry = contents["START_HERE.md"].decode("utf-8")
     downloads = re.findall(r"https://github\.com/bryan123466/taskcarry/releases/tag/v([^\s)\"<>]+)", entry)
-    if not downloads or any(version != __version__ for version in downloads):
+    local_candidate = (not downloads and re.fullmatch(r'\d+\.\d+\.\d+rc\d+', __version__)
+                       and 'Private candidate /' in entry
+                       and f'`TaskCarry-{__version__}-Windows-x64.zip`' in entry
+                       and f'--no-index ./taskcarry-{__version__}-py3-none-any.whl`' in entry)
+    if not local_candidate and (not downloads or any(version != __version__ for version in downloads)):
         raise RuntimeError("The current download entry must match the package version")
     for language in ("en", "zh-CN", "zh-TW"):
         for guide in ("windows-example", "updating"):

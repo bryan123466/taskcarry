@@ -23,7 +23,9 @@ from pathlib import Path
 home = Path(os.environ['CODEX_HOME'])
 mode = (home / 'mode').read_text()
 if '--version' in sys.argv:
-    print('codex-cli ' + ('0.1.0' if mode == 'old' else '0.166.0-alpha.6'), flush=True)
+    versions = {'old': '0.1.0', 'desktop': '0.174.0-alpha.17', 'unverified': '0.174.0-alpha.18',
+                'broken-fields': '0.174.0-alpha.18'}
+    print('codex-cli ' + versions.get(mode, '0.166.0-alpha.6'), flush=True)
     raise SystemExit()
 for line in sys.stdin:
     message = json.loads(line)
@@ -37,6 +39,7 @@ for line in sys.stdin:
     if method == 'initialize': result = {'userAgent': 'synthetic'}
     elif method == 'thread/list':
         result = {'data': [{'id': 't1', 'name': 'Synthetic booking', 'cwd': str(home)}], 'nextCursor': 'page2'}
+        if mode == 'broken-fields': result = {'data': [42]}
     elif method == 'thread/read': result = {'thread': {'id': params['threadId'], 'name': 'Synthetic booking'}}
     elif method == 'thread/turns/list':
         if mode == 'unsupported':
@@ -104,10 +107,23 @@ class CodexAdapterTests(AdapterFixture):
         self.assertFalse(result['history_read_verified'])
         self.assertFalse(result['agent_turn_started'])
 
-    def test_old_version_refused_before_history_server(self):
+    def test_version_label_alone_does_not_decide_compatibility(self):
         (self.root / 'mode').write_text('old')
-        self.code('HOST_VERSION_UNVERIFIED', self.host.list_threads)
-        self.assertFalse((self.root / 'calls').exists())
+        result = self.host.list_threads()
+        self.assertEqual(result['source']['version'], '0.1.0')
+        self.assertFalse(result['source']['previously_tested_version'])
+
+    def test_verified_desktop_build_and_unverified_successor(self):
+        (self.root / 'mode').write_text('unverified')
+        result = self.host.list_threads()
+        self.assertFalse(result['source']['previously_tested_version'])
+        self.assertEqual(result['page']['data'][0]['id'], 't1')
+        (self.root / 'mode').write_text('broken-fields')
+        self.code('HOST_PROTOCOL_ERROR', self.host.list_threads)
+        (self.root / 'mode').write_text('desktop')
+        result = self.host.read_thread('t1', limit=1)
+        self.assertEqual('0.174.0-alpha.17', result['source']['version'])
+        self.assertEqual('t1', result['requested_thread_id'])
 
     def test_timeout_output_invalid_protocol_and_original_error(self):
         (self.root / 'mode').write_text('hang')

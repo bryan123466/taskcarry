@@ -5,17 +5,19 @@ import secrets
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
+from taskcarry.cli import envelope_error
 from taskcarry.member_join import fingerprint
+from taskcarry.project_collaboration import SharedTurnUnavailable
 from taskcarry.remote_capture import PROTOCOL as CAPTURE_PROTOCOL, device_request
 from taskcarry.store import GovernanceError
 from taskcarry.worker_tools import DESCRIPTIONS as MEMBER_DESCRIPTIONS, SCHEMAS as MEMBER_SCHEMAS
@@ -216,12 +218,19 @@ def create_team_app(origin, invitation, token_digest, trusted_peer, *, audit=Non
         """Find a topic. For a teammate's name, use taskcarry_member_lookup for the participant filter."""
         return team_call("discussion", locals())
 
-    @server.tool(annotations=read)
+    @server.tool(annotations=read, description=MEMBER_DESCRIPTIONS["turn_read"])
     def taskcarry_turn_read(conversation_id: str | None = None, turn_id: str | None = None, revision: int | None = None,
                             cursor: str | None = None, limit: int = 8, offset: int = 0,
-                            owner: str | None = None) -> dict[str, object]:
-        """Use taskcarry_member_lookup to find an owner's ID, list the last 8 exchanges or read an exact original."""
-        return team_call("turn_read", locals())
+                            owner: str | None = None) -> Annotated[CallToolResult, dict[str, object]]:
+        try:
+            payload = team_call("turn_read", locals())
+        except SharedTurnUnavailable as exc:
+            payload = envelope_error(exc)
+            failed = True
+        else:
+            failed = False
+        return CallToolResult(isError=failed, structuredContent=payload,
+                              content=[TextContent(type="text", text=json.dumps(payload, ensure_ascii=False))])
 
     @server.tool(annotations=write)
     def taskcarry_discussion_update(mode: Literal["plan","execute"], topic_id: str | None = None,

@@ -5,6 +5,8 @@ description: Give a read-only takeover briefing for an existing project (接手�
 
 # Governance reconciliation / 治理接收
 
+When the project has selected a weekly sample, use the [received-version review](references/daily-governance.md#weekly-review-of-received-versions) in its existing report slot. Use the actual intake date and later-use evidence for each version. Record additional manual reviews separately from scheduled reviews.
+
 If the user asks for a fresh window for an existing worker, give them a [filled-in same-role invitation](../taskcarry-project-setup/references/onboarding.md#switch-a-worker-to-a-fresh-chat-in-the-same-workspace). Read the current assignment, stopping point and exact relevant source revisions before handing it over.
 
 Use [conditional project experience](../taskcarry-task-delivery/references/conditional-experience.md)

@@ -5,6 +5,8 @@ description: Connect a project and its work chats to TaskCarry, move an existing
 
 # Project onboarding and maintenance
 
+When the project enables a weekly review, add the [received-version review](../taskcarry-governance-reconcile/references/daily-governance.md#weekly-review-of-received-versions) to the current manager's rules for its existing report slot. Verify by reading those rules from the manager's workbench. Keep its existing schedules.
+
 When the user asks to move an existing worker to a fresh chat on the same computer (同岗位换窗), follow the [same-role invitation](references/onboarding.md#switch-a-worker-to-a-fresh-chat-in-the-same-workspace). The governor fills it from current records. The user opens a new chat in the original work folder and pastes the invitation there.
 
 When a working chat gives the path to an existing project's records and asks to join as a new member on the same computer, route directly to local member setup. Keep the chat in its own work folder. Use the existing manager's connection for the assigned role, or tell the user what to request from that manager if the role is missing. Verify the project, binding and assignment in the new chat before starting work. Other members' configured connections retain their own identities.

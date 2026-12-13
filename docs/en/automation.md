@@ -14,7 +14,7 @@ Use a manager chat to review new work when you return. If you choose scheduled g
 
 When you paste the invitation into a chosen chat, it leaves a receipt in this project. The manager picks it up during the next progress review or morning report. For example, “The inventory chat joined. It has recorded 12 exhibits and is waiting for the venue to confirm their dimensions.” The same receipt is announced once. You choose any further chats to invite and which results the project adopts. With manual governance, ask the manager “Which chats have joined?” to run the same check.
 
-If you installed the original RC8 package, follow the [update guide](updating.md) for a version with join intake before using this feature. The manager checks both its running Core and the project rule used by its existing schedule.
+During an update, verify the running Core and read back the project rule used by the existing manager. The setup preview and `doctor` show the entry path, running version and Git source. After reloading, run the check in the chat that will do the work. [Update guide](updating.md)
 
 | Slot | Work and user feedback |
 |---|---|
@@ -24,6 +24,14 @@ If you installed the original RC8 package, follow the [update guide](updating.md
 Each turn uses a bounded `cycle` with the original task, owner and exact resources. It distinguishes observed, understood, published and consumed, retaining an original continuation point if interrupted. Known issue/fix evidence is evaluated for applicability; recording a fix does not install it. Health needs recent evidence. Only real delivery receipts count toward follow-up on distinct dates.
 
 Finding an official release does not authorize installing it. Private transfers use separately selected destinations and scope. This user-project schedule does not publish to the TaskCarry developer repository or silently dispatch messages to unrelated chats.
+
+## Weekly review of older deliveries
+
+The manager can use its existing Monday morning slot to check up to three previously received file versions with no recorded downstream use. Start with the earliest actual receipt. Identify each file by its reference, revision and content fingerprint. Check read receipts and later work that cites or uses that exact version. Exclude the author's own reading and the manager's intake review. Mark incomplete coverage as unknown.
+
+Read each selected original against the promise made when it was received. Record whether the original judgment held, whether the material subsequently went out of date, and any missing evidence. Report the actual sample count, including zero, and the number of distinct handbacks. Record an extra manual review separately from the scheduled run and skip previously checked versions next time.
+
+For a local operating fault with a known remedy, apply the authorized repair and verify the result. For a tool defect, share the conditions, expected result and observed failure with engineering. After the corrected package is in use, repeat the original check before retiring the workaround.
 
 ## Four evidence levels stay separate
 
@@ -46,4 +54,4 @@ The installed daily-governance Skill and `onboarding` schedule plan provide the 
 
 ## What happens when a release is available
 
-Governance explains the value for this project and prepares a concrete plan, then offers maintenance now, a later window or skipping this candidate. After confirmation it retains project memory and original work chats, verifying installation and native loading separately. See the [RC8 maintenance supplement](core-update-maintenance.md) for the procedure and a prompt for existing governance.
+Governance explains the value for this project and offers maintenance now, a later window or skipping this candidate. After approval it preserves project data and original chats, verifies the actual running entry and keeps a rollback path that preserves work done since the change. A project can authorize private trials in advance and keep public release approval separate. [Core maintenance procedure](core-update-maintenance.md)

@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import sys
 import tempfile
@@ -62,6 +63,35 @@ def validate_server_name(value):
     return value
 
 
+def portable_launcher():
+    package_parent = Path(__file__).resolve().parent.parent
+    runtime = package_parent.parent
+    interpreter = Path(sys.executable).resolve()
+    if (package_parent == runtime / "site-packages"
+            and interpreter.parent == runtime / "python"
+            and interpreter.name.casefold() in {"python.exe", "pythonw.exe"}):
+        return package_parent / "taskcarry_portable.py"
+    return None
+
+
+def entry_diagnostics():
+    """Describe this process and what a newly generated local MCP connection would run."""
+    from . import __version__
+    launcher = portable_launcher()
+    main_file = getattr(sys.modules.get("__main__"), "__file__", None)
+    current = Path(main_file).resolve() if main_file and not str(main_file).startswith("<") else None
+    found = shutil.which("git")
+    git = Path(found).resolve() if found else None
+    source = "unavailable"
+    if git:
+        bundled = launcher.parent.parent / "git" / "cmd" / "git.exe" if launcher else None
+        source = "bundled" if git == bundled else "path"
+    return {"version": __version__, "interpreter": str(Path(sys.executable).resolve()),
+            "current_entry": str(current) if current else None,
+            "planned_mcp_entry": str(launcher or Path(__file__).resolve().with_name("__main__.py")),
+            "git_source": source, "git_executable": str(git) if git else None}
+
+
 def mcp_launch_args(root):
     """Pin the selected installation (or explicit source checkout), not cwd.
 
@@ -70,6 +100,12 @@ def mcp_launch_args(root):
     If that package disappears, fail rather than fall back to another copy.
     """
     package_parent = Path(__file__).resolve().parent.parent
+    project_args = ["--project", str(root), "mcp"]
+    launcher = portable_launcher()
+    if launcher:
+        # The Windows ZIP pairs this interpreter with a sibling package directory.
+        # Pin its launcher even if the archive is incomplete so missing files surface.
+        return ["-I", "-B", "-X", "utf8", str(launcher), *project_args]
     bootstrap = (
         "import importlib.util, pathlib, runpy, sys\n"
         "root = pathlib.Path(sys.argv.pop(1)).resolve()\n"
@@ -79,8 +115,7 @@ def mcp_launch_args(root):
         "    raise SystemExit('Selected TaskCarry package is unavailable; regenerate setup with the intended runtime')\n"
         "runpy.run_module('taskcarry', run_name='__main__', alter_sys=True)\n"
     )
-    return ["-I", "-X", "utf8", "-c", bootstrap, str(package_parent),
-            "--project", str(root), "mcp"]
+    return ["-I", "-X", "utf8", "-c", bootstrap, str(package_parent), *project_args]
 
 
 def skill_files():
@@ -455,7 +490,8 @@ def configure(project, mode="preview", server_name=None, target=None, workspace=
         files, runtime = make_files(selected), loaded_runtime()
         if intent:
             pending_matches(root, intent, files, runtime, selected)
-        return finish(dict(preview(root, files, manifest, intent), server_name=selected, runtime=runtime))
+        return finish(dict(preview(root, files, manifest, intent), server_name=selected, runtime=runtime,
+                           entry_diagnostics=entry_diagnostics()))
     if binding_mode == "directory":
         from .core import Core
         Core(control).store.assert_writable()

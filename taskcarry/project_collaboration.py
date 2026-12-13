@@ -6,21 +6,41 @@ import re
 from unicodedata import normalize
 from datetime import datetime, timedelta, timezone
 
-from .conversation_capture import SHARED_TURN_LIMIT, recent_turns
+from .conversation_capture import SHARED_TURN_LIMIT, host_archived, recent_turns
 from .core import _id
 from .project_history import ProjectHistory, bounded_text, detail_page, list_page, readable, teamscope
-from .store import now
+from .store import GovernanceError, now
 from .worker_channel import fail, fingerprint, packed
+from .worker_tools import TURN_READ_GUIDANCE
+
+
+class SharedTurnUnavailable(GovernanceError):
+    """The same public response for missing, outdated and inaccessible turns."""
+
+    def __init__(self):
+        super().__init__('COLLABORATION_UNAVAILABLE', 'The requested material is unavailable to this member.',
+                         {'if_turn_missing': TURN_READ_GUIDANCE})
 
 
 def unavailable():
     fail('COLLABORATION_UNAVAILABLE', 'The requested material is unavailable to this member.')
 
-def sharing_state(store, epoch, owner):
+def sharing_state(store, epoch, owner, *, archived=None):
+    enabled = generation = 0
     with store._connect(readonly=True) as db:
-        enabled, generation = db.execute("""SELECT coalesce(sum(json_extract(value,'$.state')='active'),0),
-            coalesce(sum(json_extract(value,'$.generation')),0) FROM records WHERE collection='capture_sessions'
-            AND json_extract(value,'$.owner')=? AND json_extract(value,'$.epoch')=?""", (owner, epoch)).fetchone()
+        for (raw,) in db.execute("""SELECT value FROM records WHERE collection='capture_sessions'
+                AND json_extract(value,'$.owner')=? AND json_extract(value,'$.epoch')=?""", (owner, epoch)):
+            s = json.loads(raw)
+            generation += s['generation']
+            if s['state'] == 'active':
+                if not host_archived(store, s):
+                    enabled += 1
+                    continue
+                generation += 1  # Same settings revision once the watcher persists retirement.
+            elif s['state'] != 'retired':
+                continue
+            if archived is not None:
+                archived.add(s['conversation_id'])
     return {'mode':'recent_turns', 'retention_limit':SHARED_TURN_LIMIT, 'enabled_chats':enabled, 'settings_revision':generation,
             'lookup':'taskcarry_turn_read'}
 
@@ -344,7 +364,8 @@ class ProjectCollaboration:
             choices = [s for s in self.store.list('capture_sessions') if s['owner'] == actor
                        and s['task_id'] == payload['task_id'] and s['state'] == 'active'
                        and s['epoch'] == self.channel._epoch()
-                       and (not record.get('conversation_id') or s['conversation_id'] == record['conversation_id'])]
+                       and (not record.get('conversation_id') or s['conversation_id'] == record['conversation_id'])
+                       and not host_archived(self.store, s)]
             if not choices:
                 fail('CAPTURE_UNAVAILABLE', 'Open Tasks & people on the local board and turn on Save transcript '
                      'for this chat on the member card. Then retry the discussion update in a new turn.')
@@ -404,14 +425,15 @@ class ProjectCollaboration:
 
     def turn_read(self, conversation_id=None, turn_id=None, revision=None, limit=8, cursor=None, offset=0, owner=None):
         if not teamscope(self.channel):
-            unavailable()
+            raise SharedTurnUnavailable()
         owner = _id(owner, 'Member') if owner is not None else None
         epoch = self.channel._epoch()
         if conversation_id is None:
             if turn_id is not None or revision is not None or offset:
-                unavailable()
+                raise SharedTurnUnavailable()
             member = owner or self.channel.actor
-            scope = sharing_state(self.store, epoch, member)
+            archived = set()
+            scope = sharing_state(self.store, epoch, member, archived=archived)
             def sessions(after):
                 with self.store._connect(readonly=True) as db:
                     for cid, raw in db.execute("""SELECT key,value FROM records WHERE collection='capture_sessions'
@@ -419,30 +441,30 @@ class ProjectCollaboration:
                                                (epoch, member, after)):
                         s = json.loads(raw)
                         entries = self.turn_index(s)
-                        if member != self.channel.actor and not entries:
+                        if not entries and (member != self.channel.actor or cid in archived):
                             continue
-                        yield cid, {'conversation_id':cid, 'sharing':'on' if s['state']=='active' else 'off',
+                        yield cid, {'conversation_id':cid, 'sharing':'on' if s['state']=='active' and cid not in archived else 'off',
                                     'latest':entries[0] if entries else None, 'retained_turns':len(entries)}
             return list_page(self.channel, sessions, ['sharing',member,epoch,scope['settings_revision']], cursor, limit,
-                             owner=member, **scope, raw_turns_loaded=0)
+                             owner=member, **scope, raw_turns_loaded=0, if_turn_missing=TURN_READ_GUIDANCE)
         cid = _id(conversation_id, 'Conversation')
         session = self.store.get('capture_sessions', cid)
         if not session or session['epoch'] != epoch or (owner and session['owner'] != owner):
-            unavailable()
+            raise SharedTurnUnavailable()
         entries = self.turn_index(session)
         if turn_id:
             key = cid + ':' + _id(turn_id, 'Turn')
             meta = next((entry for entry in entries if entry['turn_id'] == turn_id), None)
             if not meta or revision not in (None,meta['revision']):
-                unavailable()
+                raise SharedTurnUnavailable()
             rev = meta['revision']
             item = self.store.get('capture_turn_versions', f'{key}:{rev}')
             if not item:
-                unavailable()
+                raise SharedTurnUnavailable()
             return detail_page(packed(item), offset, conversation_id=cid, turn_id=turn_id, revision=rev,
-                               sha256=fingerprint(item))
+                               sha256=fingerprint(item), if_turn_missing=TURN_READ_GUIDANCE)
         if offset or revision is not None:
-            unavailable()
+            raise SharedTurnUnavailable()
         def rows(after):
             for rank, entry in enumerate(entries, 1):
                 key = str(rank).zfill(2)
@@ -450,4 +472,5 @@ class ProjectCollaboration:
                     yield key, entry
         return list_page(self.channel, rows, ['recent-turns',cid,epoch,fingerprint(entries)], cursor, limit,
                          raw_turns_loaded=0, mode='recent_turns', retention_limit=SHARED_TURN_LIMIT,
-                         sharing='on' if session['state']=='active' else 'off')
+                         sharing='on' if session['state']=='active' and not host_archived(self.store, session) else 'off',
+                         if_turn_missing=TURN_READ_GUIDANCE)

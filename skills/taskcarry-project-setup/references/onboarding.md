@@ -155,6 +155,10 @@ The replacement must perform its own native `doctor`/`status`, read the exact cu
 
 ## 3. Verify and recommend next work
 
+When weekly review is selected, add the [review of received versions](../../taskcarry-governance-reconcile/references/daily-governance.md#weekly-review-of-received-versions) to the effective rules read by the existing manager. Record the selected weekday and use its regular report slot. Read the rule back after setup or upgrade. Keep evidence of a manual trial separate from the first natural weekly run.
+
+Compare the setup preview's `entry_diagnostics` with the running chat's `doctor` result. Read the actual entry, interpreter, version and Git executable alongside the entry a new local connection would use. The Git source is `bundled` for the paired Windows runtime, `path` for Git found elsewhere or `unavailable` when none was found.
+
 Return inherited facts/decisions and uncertainties; a window table of responsibilities, tasks, real directories and actual connections; local version-saving results; original-chat schedule readback; update source/channel/check/assessment; optional backup coverage; and concrete next steps. Every missing standard item stays visible. First natural heartbeat evidence waits for a genuine trigger. One pending window does not erase other completed results.
 
 Users continue in professional chats. Teach “continue my last unfinished task,” “save this stopping point” and “review connected project progress.” Read `context` for task-scoped continuation with source-qualified identities and pagination. Request only changed or missing context. Project memory and initial suggestions are standard; ongoing coordination can change without rebuilding state.

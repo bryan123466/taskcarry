@@ -163,6 +163,7 @@ function errorText(reason) {
       "This chat's settings changed. Check the member card and try again.");
   if (reason === "CAPTURE_HOOK_CHANGED") return say("这个对话的保存配置已手动修改。请让管家核对本目录的设置。","This chat's capture settings were edited manually. Ask your manager to check the workspace settings.");
   if (reason === "HOST_UNAVAILABLE") return say("无法启动本机 Codex 读取程序。请确认 Codex 已安装，再重试。","The local Codex reader could not start. Check that Codex is installed and retry.");
+  if (reason === "HOST_PROTOCOL_ERROR" || reason === "HOST_REQUEST_FAILED") return say("Codex 未返回可核实的对话格式，请让管家检查本机读取程序。","Codex did not return a verifiable conversation format. Ask the manager to check the local reader.");
   if (reason === "HOST_TIMEOUT" || reason === "BUSY") return say("读取程序或项目正忙，请稍后再试。","The reader or project is busy. Please retry shortly.");
   if (reason === "invalid")
     return say(
@@ -1112,6 +1113,16 @@ async function memberCaptures(slots, focusOwner) {
       controls.title = reason;
     }
     controls.append(toggle);
+    if (on && item.reader_issue) {
+      const issue = item.reader_issue === "source_unavailable"
+        ? say("在已授权的工作目录中找不到这个对话，请管家核对目录。","The chat is missing from its authorized workspace. Ask the manager to check the folder.")
+        : item.reader_issue === "host_contract"
+          ? say("Codex 返回的格式已改变，已暂停采集。已有记录可读。","Capture is paused because the Codex response format changed. Earlier exchanges are available.")
+          : item.reader_issue === "history_changed"
+            ? say("原来的保存位置已找不到。请核对对话，再关闭并重新开启以从下一轮保存。","The previous turn boundary is missing. Check this chat, then switch sharing off and on to start from the next turn.")
+            : say("Codex 暂未返回这轮对话，读取程序会重试。","Codex could not return this turn yet. The reader will retry.");
+      controls.append(text("small", "meta", issue));
+    }
     slot.append(controls);
     if (focusOwner === owner && !reason) toggle.focus({preventScroll:true});
   }

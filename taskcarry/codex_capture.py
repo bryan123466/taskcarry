@@ -31,7 +31,7 @@ def local_path(value):
     return path if path.is_absolute() else None
 
 
-def chats(home, workspace, cid=None, *, archived=False):
+def chats(home, workspace, cid=None, *, archived=False, strict=False):
     """Index metadata only. A workspace must match a top-level user chat exactly."""
     codex_home = Path(os.getenv('CODEX_HOME') or Path(home) / '.codex')
     index_dir = Path(os.getenv('CODEX_SQLITE_HOME') or codex_home)
@@ -72,7 +72,11 @@ def chats(home, workspace, cid=None, *, archived=False):
                         and path.name.startswith('rollout-') and path.name.endswith('-' + ident + '.jsonl')
                         and path.is_file() and not any(_linked(p) for p in (path, *path.parents))):
                     found[ident] = path
-    except (sqlite3.Error, OSError):
+    except sqlite3.Error as exc:
+        if strict and getattr(exc, 'sqlite_errorcode', None) in (sqlite3.SQLITE_ERROR, sqlite3.SQLITE_SCHEMA):
+            raise GovernanceError('HOST_PROTOCOL_ERROR', 'The local Codex index has an unrecognized layout.') from exc
+        return {}
+    except OSError:
         return {}
     return found
 
@@ -123,7 +127,8 @@ def turns(host, cid, *, limit=32, cursor=None):
     host._validate_page(page, limit)
     rows = []
     for item in page['data']:
-        if not valid_id(item.get('id')) or item.get('items') or not isinstance(item.get('status'), str):
+        if (not valid_id(item.get('id')) or item.get('items') != []
+                or item.get('status') not in ('completed', 'inProgress', 'interrupted', 'failed')):
             raise GovernanceError('HOST_PROTOCOL_ERROR', 'Unexpected Codex turn metadata.')
         rows.append((item['id'], item['status']))
     return rows, page.get('nextCursor')
@@ -167,14 +172,29 @@ def visible_pair(host, cid, tid):
             raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex returned an unexpected turn item.')
         items.append(row['item'])
     question, answer = items
-    moderation = answer.get('moderation') or {}
-    if (question.get('type') != 'userMessage' or answer.get('type') != 'agentMessage'
-            or answer.get('phase') != 'final_answer' or answer.get('delivery') == 'async'
-            or not isinstance(moderation, dict) or moderation.get('moderated') or moderation.get('display')):
+    for item in (question, answer):
+        if not isinstance(item.get('type'), str) or not item['type']:
+            raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex returned an item without its type.')
+    if question['type'] != 'userMessage' or answer['type'] != 'agentMessage':
+        known = {'userMessage', 'agentMessage', 'functionCallOutput', 'functionCall', 'commandExecution',
+                 'reasoning', 'plan', 'fileChange', 'mcpToolCall', 'dynamicToolCall', 'collabAgentToolCall',
+                 'webSearch', 'imageView', 'imageGeneration', 'enteredReviewMode', 'exitedReviewMode',
+                 'contextCompaction', 'hookPrompt'}
+        if question['type'] not in known or answer['type'] not in known:
+            raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex returned an unrecognized turn boundary item.')
+        return None
+    moderation = answer.get('moderation')
+    if ('phase' not in answer or answer['phase'] not in (None, 'commentary', 'final_answer')
+            or moderation is not None and not isinstance(moderation, dict)):
+        raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex returned an unrecognized answer visibility format.')
+    if (answer['phase'] != 'final_answer' or answer.get('delivery') == 'async'
+            or moderation and (moderation.get('moderated') or moderation.get('display'))):
         return None
     content = question.get('content')
-    if not isinstance(content, list) or not all(isinstance(part, dict) for part in content):
-        return None
+    if (not isinstance(answer.get('text'), str) or not isinstance(content, list)
+            or not all(isinstance(part, dict) and isinstance(part.get('type'), str)
+                       and (part['type'] != 'text' or isinstance(part.get('text'), str)) for part in content)):
+        raise GovernanceError('HOST_PROTOCOL_ERROR', 'Codex returned an unrecognized visible text format.')
     parts = [part['text'] for part in content if part.get('type') == 'text' and isinstance(part.get('text'), str)]
     user, user_gap = visible_body('\n'.join(parts))
     final, final_gap = visible_body(answer.get('text'))

@@ -17,6 +17,53 @@ from tests.test_worker_channel import WorkerFixture
 
 
 class ProjectCollaborationTests(WorkerFixture):
+    def test_turn_read_explains_gaps_without_disclosing_a_private_chat(self):
+        from taskcarry.mcp import Server
+        from tests.test_interfaces import initialize, request
+
+        server = Server(self.project, caller=self.designer)
+        server.handle(initialize())
+        catalog = server.handle(request('tools/list'))['result']['tools']
+        description = next(t['description'] for t in catalog if t['name'] == 'taskcarry_turn_read')
+
+        def read(**args):
+            return server.handle(request('tools/call', {
+                'name': 'taskcarry_turn_read', 'arguments': args,
+            }))['result']
+
+        listing = read(owner='author')['structuredContent']['result']
+        self.assertEqual((listing['enabled_chats'], listing['returned']), (0, 0))
+        guidance = listing['if_turn_missing']
+        for phrase in ('report the gap', 'desktop automation', 'screenshots', 'private client files'):
+            self.assertIn(phrase, guidance.lower())
+        self.assertIn(guidance, description)
+
+        cid = str(uuid4())
+        capture = Capture(self.project, self.root)
+        session = capture.new_session(cid, 'codex', 'author', 'copy', 'author')
+        session.update(state='active', generation=1)
+        original = {'turn_id': 'sample', 'user': 'Which cloth?', 'assistant': 'Blue.', 'omissions': False}
+        with capture.store.transaction():
+            capture.save_turn(session, None, original)
+            capture.store.put('capture_sessions', cid, session)
+        capture.change(cid, 'close', 1)
+        index = read(conversation_id=cid)['structuredContent']['result']
+        self.assertEqual((index['sharing'], index['if_turn_missing']), ('off', guidance))
+        detail = read(conversation_id=cid, turn_id='sample', revision=1)['structuredContent']['result']
+        self.assertEqual(json.loads(detail['text']), original)
+        self.assertEqual(detail['if_turn_missing'], guidance)
+
+        absent = read(conversation_id=cid, turn_id='later')
+        self.assertTrue(absent['isError'])
+        error = absent['structuredContent']['error']
+        self.assertEqual(error['code'], 'COLLABORATION_UNAVAILABLE')
+        self.assertEqual(error['details']['if_turn_missing'], guidance)
+        self.assertEqual(json.loads(absent['content'][0]['text'])['error'], error)
+        self.assertEqual(read(conversation_id=cid, turn_id='sample', revision=2)['structuredContent']['error'], error)
+        self.bind('designer', 'art', self.b, read_project_shared=False)
+        self.assertEqual(read(conversation_id=cid)['structuredContent']['error'], error)
+        self.assertNotIn(cid, json.dumps(error))
+
     def test_host_archives_drop_registered_chats_while_current_closed_chat_is_selectable(self):
         from tests.test_local_board import request, running_board
         cap = Capture(self.project, self.root)
@@ -36,11 +83,29 @@ class ProjectCollaborationTests(WorkerFixture):
         with cap.store.transaction():
             for cid in (live, old, archived_codex):
                 provider = 'codex' if cid == archived_codex else 'antigravity'
-                cap.store.put('capture_sessions', cid, {**cap.new_session(cid, provider, 'author','copy','author'),
-                                                       'generation':2,'state':'closed'})
+                session = {**cap.new_session(cid, provider, 'author','copy','author'),
+                           'generation':2, 'state':'closed' if cid == live else 'active'}
+                if cid == old:
+                    cap.save_turn(session, None, {'turn_id':'sample', 'user':'Shade?', 'assistant':'Blue.', 'omissions':False})
+                cap.store.put('capture_sessions', cid, session)
         with patch.dict(os.environ, {'CODEX_HOME':str(home), 'CODEX_SQLITE_HOME':str(home)}), patch.object(Path, 'home', return_value=self.root):
             with running_board(self.project, settings_enabled=True) as server:
                 self.assertEqual([live], [s['conversation_id'] for s in request(server,'/api/capture')[1]['sessions']])
+                for actor in (self.author, self.designer):
+                    listing = self.call('turn_read', {'owner':'author'}, actor)
+                    self.assertEqual(listing['enabled_chats'], 0)
+                    self.assertNotIn(archived_codex, [item['conversation_id'] for item in listing['items']])
+                    history = next(item for item in listing['items'] if item['conversation_id'] == old)
+                    self.assertEqual((history['sharing'], history['retained_turns']), ('off', 1))
+                self.assertEqual(cap.store.get('capture_sessions', archived_codex)['state'], 'active')
+                cap.resume_readers()
+                cap.resume_readers()
+                for cid in (old, archived_codex):
+                    archived = cap.store.get('capture_sessions', cid)
+                    self.assertEqual((archived['state'], archived['generation']), ('retired', 3))
+                original = self.call('turn_read', {'conversation_id':old, 'turn_id':'sample','revision':1}, self.designer)
+                self.assertEqual(json.loads(original['text'])['assistant'], 'Blue.')
+                self.assertEqual(cap.store.get('capture_sessions', live)['state'], 'closed')
                 for cid in (old, archived_codex):
                     code, _ = request(server,'/api/capture',body={'owner':'author','conversation_id':cid,
                                                                   'action':'enable','generation':2},origin=server.origin)
@@ -108,6 +173,7 @@ class ProjectCollaborationTests(WorkerFixture):
         from taskcarry.codex_host import CodexHost
         from unittest.mock import Mock
         host = Mock(spec=CodexHost)
+        host.reported_version = '9.1.2'
         host._validate_page = CodexHost._validate_page
         prior, selected, later = [str(uuid4()) for _ in range(3)]
         history = [(prior, 'completed')]
@@ -156,12 +222,22 @@ class ProjectCollaborationTests(WorkerFixture):
             self.assertFalse((self.a / '.codex/hooks.json').exists())
             self.assertTrue(cap.sync_codex(cid,1))
             self.assertFalse(fetched)
+            history.insert(0,(selected,'new-unknown-completion'))
+            with self.assertRaises(GovernanceError) as refused:
+                cap.sync_codex(cid,1)
+            self.assertEqual(refused.exception.code, 'HOST_PROTOCOL_ERROR')
+            self.assertEqual(cap.codex_grant(cid,1)['frontier'], prior)
+            self.assertFalse(fetched)
+            card = next(s for s in request(server, '/api/capture')[1]['sessions'] if s['conversation_id'] == cid)
+            self.assertEqual((card['reader_issue'],card['reader_version']), ('host_contract','9.1.2'))
+            history.pop(0)
             history.insert(0,(selected,'interrupted'))
             self.assertFalse(cap.sync_codex(cid,1))
             self.assertFalse(fetched)
             self.topic('weave',0,{'action':'open','title':'Weave','summary':'A visible reference.','include_current_turn':True})
             history[0] = (selected,'completed')
             self.assertTrue(cap.sync_codex(cid,1))
+            self.assertIsNone(cap.codex_grant(cid,1)['reader_issue'])
             self.assertTrue(cap.sync_codex(cid,1))
             self.assertEqual(fetched,[selected,selected])
             result = self.call('turn_read',{'conversation_id':cid,'turn_id':selected},self.designer)
@@ -274,6 +350,13 @@ class ProjectCollaborationTests(WorkerFixture):
                 host._run.return_value = {'results': [{'data': [{'turnId': tid, 'item': value}]}
                                                        for value in (first, last)]}
                 self.assertIsNone(visible_pair(host, cid, tid))
+        for first, last in (({'type':'newInputFormat'}, final), (question, {'type':'agentMessage','text':'Hidden'}),
+                            ({'type':'userMessage','content':{}}, final), (question, {**final,'text':[]})):
+            with self.subTest(first=first, last=last):
+                host._run.return_value = {'results': [{'data':[{'turnId':tid,'item':item}]} for item in (first,last)]}
+                with self.assertRaises(GovernanceError) as refused:
+                    visible_pair(host,cid,tid)
+                self.assertEqual(refused.exception.code,'HOST_PROTOCOL_ERROR')
 
     def test_select_existing_chat_on_its_member_card_before_a_hook_fires(self):
         from tests.test_local_board import request, running_board

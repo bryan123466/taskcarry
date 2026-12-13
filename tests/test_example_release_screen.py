@@ -140,7 +140,10 @@ class ExampleReleaseScreenTests(unittest.TestCase):
         def stale_entry(path):
             data = read_bytes(path)
             if path == ROOT / 'START_HERE.md':
-                data = data.replace(('releases/tag/v' + __version__).encode(), b'releases/tag/v0.0.0rc1')
+                # Official tags and locally supplied candidate filenames both carry the version.
+                current = __version__.encode()
+                self.assertIn(current, data)
+                data = data.replace(current, b'0.0.0rc1')
             return data
         with tempfile.TemporaryDirectory(prefix='taskcarry-download-guard-') as temporary:
             destination = Path(temporary) / 'product'

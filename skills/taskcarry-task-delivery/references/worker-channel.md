@@ -16,6 +16,8 @@ Keep the same `reference_id` and advance `revision` for revisions of the same lo
 
 ## Hand back before or after final drafting
 
+When you finish a deliverable intended for another role or the user, share its exact source and submit the handback yourself in that turn. For a revision, retain the source reference and handback ID. On a limited HTTPS assignment that exposes `submit_draft`, use its assigned manuscript slot and verify the returned handback revision. Ordinary chat uses the selected conversation-sharing setting. For unfinished work, use the three checkpoint conditions in the [delivery Skill](../SKILL.md).
+
 When the share or draft tool offers `display_title`, name the artifact in the team's working language, for example “Entrance signage layout” or “Reviewer comments on the visitor guide”. Use a title suitable for the project's notification group. Each item in a review set can have its own title. Keep the stable reference for later revisions.
 
 `worker_handback` can submit a review request; it does not require final copy. Use `state=submitted` when governor action is requested, with summary and next step stating what needs review or decision. A `draft` record is saved work and is not the submitted pending queue. Preserve a stable handback identity and revise it for subsequent rounds. Reference exact source versions. Do not overwrite a previous governor disposition to make the latest draft appear received.
@@ -31,6 +33,8 @@ For a connected team, start with the latest project brief from `project_overview
 Share a substantive discussion with `discussion_update` on your own task and workspace. Keep the topic ID for follow-up replies, cite the revision, and distinguish open proposals from registered decisions. A reply can request attention through the project's chosen group notification settings. In a conversation the owner has enabled for visible-turn capture, `include_current_turn` links the memo to the final turn when the source completes it.
 
 The owner controls **Save transcript** separately for each supported local manager or worker chat under **Tasks & people → Members**. Once enabled, the adapter shares complete user questions and final replies. Each chat retains its last 8 shared exchanges. Turning it off stops new sharing and keeps the existing exchanges available. Check your role brief or call `taskcarry_turn_read` for your sharing settings. Use `owner` to find a colleague’s shared chats, `conversation_id` to list the turn pointers, and the turn ID and revision to read the exact exchange. Preserve durable conclusions in a discussion note or project decision.
+
+Codex sharing verifies the local history response before saving a turn. A Codex update can keep working with the same format. If the format changes, the member card shows the problem and the last verified turn stays available. An explicitly archived or replaced chat leaves the active list. Its existing shared turns keep their original references. Select the new chat and its own sharing setting on its member card.
 
 ## Offline Git member
 

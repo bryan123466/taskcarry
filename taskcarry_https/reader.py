@@ -5,6 +5,7 @@ import re
 import time
 
 from taskcarry.api import invoke
+from taskcarry.project_collaboration import SharedTurnUnavailable
 from taskcarry.store import GovernanceError
 from taskcarry.worker_channel import Caller
 
@@ -66,6 +67,9 @@ class ReaderInvitation:
         caller = self._caller()
         try:
             return invoke(self.control, action, arguments, caller=caller)
+        except SharedTurnUnavailable:
+            # Already public and identical for missing and unauthorized material.
+            raise
         except GovernanceError as exc:
             if exc.code == "WORKER_BINDING_INACTIVE":
                 raise MembershipInactive("Your project membership is inactive.") from None

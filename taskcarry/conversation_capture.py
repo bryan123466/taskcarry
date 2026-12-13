@@ -92,10 +92,25 @@ def mark(path):
     return [stat.st_dev, stat.st_ino], stat.st_size
 
 
+def host_archived(store, session, home=None):
+    """Only a positive archive record from the member's exact local workspace is evidence."""
+    provider = session.get('provider')
+    if provider not in (*PROVIDERS, 'codex'):
+        return False
+    mapping = store.get('worker_workspaces', session['workspace_id'])
+    if not mapping or mapping.get('epoch') != session['epoch']:
+        return False
+    cid, root = session['conversation_id'], Path(mapping['path'])
+    if provider == 'codex':
+        return cid in codex_capture.chats(home or Path.home(), root, cid, archived=True)
+    return cid in indexed_chats(home or Path.home(), provider, root, cid, archived=True)
+
+
 def retire_chat(store, cid, successor, task, workspace):
     """Retire capture in the same transaction as the published handoff."""
     epoch = channel_epoch(store)
     store.put('capture_retirements', cid, dict(conversation_id=cid, successor=successor, epoch=epoch,
+                                               reason='workbench_handoff' if successor else 'host_archived',
                                                task_id=task, workspace_id=workspace))
     s = store.get('capture_sessions', cid)
     if s and s['epoch'] == epoch and (s['task_id'], s['workspace_id']) == (task, workspace) and s['state'] != 'retired':
@@ -120,7 +135,8 @@ class Capture:
 
     def sessions(self):
         return [{k: s.get(k) for k in ('conversation_id','provider','owner','task_id','workspace_id','state',
-                                       'generation','updated_at','last_turn','coverage','saved_turns','waiting_for_start')}
+                                       'generation','updated_at','last_turn','coverage','saved_turns','waiting_for_start',
+                                       'reader_issue','reader_version')}
                 for s in self.store.list('capture_sessions')
                 if s['epoch'] == self.channel._epoch()]
 
@@ -191,7 +207,7 @@ class Capture:
             if (owner and owner != selected['owner']) or selected['generation'] != generation:
                 fail('CAPTURE_CHANGED', 'Refresh the selected conversation.')
             root = self.member(selected['owner'], selected['task_id'], selected['workspace_id'])
-            if cid not in codex_capture.chats(self.home, root, cid):
+            if cid not in codex_capture.chats(self.home, root, cid, strict=True):
                 fail('CAPTURE_UNAVAILABLE', 'The selected local Codex conversation is unavailable.')
             recent, _ = codex_capture.turns(codex_capture.reader(self.home), cid, limit=1)
             frontier = recent[0][0] if recent else None
@@ -262,9 +278,11 @@ class Capture:
 
     def resume_readers(self):
         for session in self.store.list('capture_sessions'):
-            if session['state'] != 'active' or session['epoch'] != self.channel._epoch():
+            if session['state'] == 'retired' or session['epoch'] != self.channel._epoch():
                 continue
             cid = session['conversation_id']
+            if self.retire_archived(session) or session['state'] != 'active':
+                continue
             if session['provider'] != 'codex':
                 if self.has_agy_index(session):
                     self.start_reader(cid, session['generation'])
@@ -280,6 +298,17 @@ class Capture:
                     self.store.put('capture_sessions', cid, session)
             if session.get('reader_mode') == CODEX_READER_MODE:
                 self.start_reader(cid, session['generation'])
+
+    def retire_archived(self, session):
+        if not host_archived(self.store, session, self.home):
+            return False
+        cid = session['conversation_id']
+        with self.store.transaction():
+            live = self.store.get('capture_sessions', cid)
+            if (live and live['epoch'] == session['epoch'] == self.channel._epoch()
+                    and live['generation'] == session['generation'] and live['state'] != 'retired'):
+                retire_chat(self.store, cid, None, live['task_id'], live['workspace_id'])
+        return True
 
     def has_agy_index(self, session):
         if session['provider'] not in PROVIDERS:
@@ -297,7 +326,7 @@ class Capture:
                 or s['provider'] not in PROVIDERS or s['epoch'] != self.channel._epoch()):
             return False
         root = self.member(s['owner'], s['task_id'], s['workspace_id'])
-        if indexed_chats(self.home, s['provider'], root, cid, archived=True):
+        if self.retire_archived(s):
             return False
         path = transcript_path(self.home, s['provider'], cid)
         identity, end = mark(path)
@@ -384,14 +413,43 @@ class Capture:
         self.member(s['owner'], s['task_id'], s['workspace_id'])
         return s
 
+    def codex_status(self, cid, generation, issue, version=None):
+        session = self.codex_grant(cid, generation)
+        if not session or (session.get('reader_issue') == issue and
+                           (version is None or session.get('reader_version') == version)):
+            return
+        with self.store.transaction():
+            live = self.codex_grant(cid, generation)
+            if live:
+                live['reader_issue'] = issue
+                if isinstance(version, str):
+                    live['reader_version'] = version
+                self.store.put('capture_sessions', cid, live)
+
     def sync_codex(self, cid, generation):
         session = self.codex_grant(cid, generation)
         if session is None:
             return True
         root = self.member(session['owner'], session['task_id'], session['workspace_id'])
-        if cid not in codex_capture.chats(self.home, root, cid):
+        if cid not in codex_capture.chats(self.home, root, cid, strict=True):
+            if self.retire_archived(session):
+                return True
+            self.codex_status(cid, generation, 'source_unavailable')
             fail('CAPTURE_UNAVAILABLE', 'The selected conversation is unavailable in this workspace.')
         host = codex_capture.reader(self.home)
+        try:
+            caught_up = self._read_codex(session, host)
+        except GovernanceError as exc:
+            if exc.code in ('HOST_PROTOCOL_ERROR', 'HOST_REQUEST_FAILED'):
+                self.codex_status(cid, generation, 'host_contract' if exc.code == 'HOST_PROTOCOL_ERROR'
+                                  or ((exc.details or {}).get('original_error') or {}).get('code') in (-32601, -32602)
+                                  else 'host_request', getattr(host, 'reported_version', None))
+            raise
+        self.codex_status(cid, generation, None, getattr(host, 'reported_version', None))
+        return caught_up
+
+    def _read_codex(self, session, host):
+        cid, generation = session['conversation_id'], session['generation']
         frontier = session['frontier']
         pending = codex_capture.new_turns(host, cid, frontier)
         for index, (tid, status) in enumerate(pending):
@@ -425,9 +483,14 @@ class Capture:
                         if not session:
                             return
                         root = self.member(session['owner'], session['task_id'], session['workspace_id'])
-                        path = codex_capture.chats(self.home, root, cid).get(cid)
+                        path = codex_capture.chats(self.home, root, cid, strict=True).get(cid)
                         if not path:
-                            return
+                            if self.retire_archived(session):
+                                return
+                            self.codex_status(cid, generation, 'source_unavailable')
+                            stamp = None
+                            time.sleep(15)
+                            continue
                         stat = path.stat()
                         current = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
                         if stamp != current or (retry_at and time.monotonic() >= retry_at):
@@ -435,11 +498,16 @@ class Capture:
                             stamp = current
                             retry_at = 0 if caught_up else time.monotonic() + 15
                     except (OSError, sqlite3.OperationalError, GovernanceError) as exc:
+                        if isinstance(exc, GovernanceError) and exc.code == 'HOST_PROTOCOL_ERROR':
+                            self.codex_status(cid, generation, 'host_contract')
+                        if isinstance(exc, GovernanceError) and exc.code == 'CAPTURE_HISTORY_CHANGED':
+                            self.codex_status(cid, generation, 'history_changed')
                         if isinstance(exc, GovernanceError) and exc.code in (
                                 'CAPTURE_SCOPE', 'WORKER_BINDING_REVOKED', 'WORKER_BINDING_INACTIVE',
                                 'WORKER_SCOPE_DENIED', 'STALE_REPLICA', 'CAPTURE_HISTORY_CHANGED'):
                             return
-                        time.sleep(5)
+                        time.sleep(60 if isinstance(exc, GovernanceError) and
+                                   exc.code in ('HOST_PROTOCOL_ERROR', 'HOST_REQUEST_FAILED') else 5)
                     time.sleep(2)
         except GovernanceError as exc:
             if exc.code != 'CYCLE_BUSY':

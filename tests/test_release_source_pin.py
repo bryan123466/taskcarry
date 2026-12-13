@@ -61,6 +61,20 @@ class ReleaseSourcePinTests(unittest.TestCase):
                    for p in sorted(folder.rglob('*')) if p.is_file() and p != manifest]
         manifest.write_bytes((json.dumps({'files': records}) + '\n').encode())
 
+    def test_private_candidate_points_to_its_own_local_archives(self):
+        version = '1.2.3rc4'
+        guides = {f'docs/{lang}/{name}.md': b'Guide' for lang in ('en','zh-CN','zh-TW')
+                  for name in ('windows-example','updating')}
+        routes = ''.join(f'[Guide]({path})\n' for path in guides)
+        entry = (f'Private candidate / Internal\n`TaskCarry-{version}-Windows-x64.zip`\n'
+                 f'`python -m pip install --no-index ./taskcarry-{version}-py3-none-any.whl`\n' + routes)
+        with mock.patch.object(release, '__version__', version):
+            release.validate_download_entry({**guides, 'START_HERE.md':entry.encode()})
+            with self.assertRaises(RuntimeError):
+                release.validate_download_entry({**guides, 'START_HERE.md':entry.replace(version,'1.2.3rc3').encode()})
+        with mock.patch.object(release, '__version__', '1.2.3'), self.assertRaises(RuntimeError):
+            release.validate_download_entry({**guides, 'START_HERE.md':entry.replace(version,'1.2.3').encode()})
+
     def test_git_line_conversion_cannot_publish_mismatched_example_digests(self):
         example = self.repo / 'examples/vision-drone-governance/simulation/README.md'
         example.write_bytes(example.read_bytes().replace(b'\n', b'\r\n'))

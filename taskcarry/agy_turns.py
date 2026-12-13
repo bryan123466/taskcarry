@@ -16,6 +16,18 @@ MAX_MESSAGE = 256 * 1024
 USER = re.compile(r'\s*<USER_REQUEST>(.*?)</USER_REQUEST>\s*(?:<(?:ADDITIONAL_METADATA|USER_SETTINGS_CHANGE)>.*)?\Z', re.S)
 FENCE = re.compile(r'(?ms)^([~' + chr(96) + r']{3,})([^\n]*)\n(.*?)^\1[ \t]*\r?$')
 LOG_LINE = re.compile(r'(?im)^\s*(?:Traceback \(most recent call last\)|File "[^"]+", line \d+|at \S+ \(|PS [^\n]*>|(?:DEBUG|INFO|ERROR|WARN)\s*[:\[])')
+BACKGROUND_ID = r'(?P<task>[A-Za-z0-9._-]{1,128}/task-(?P<step>[0-9]{1,16}))'
+HOST_TIME = r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.+Z-]{8,40}'
+BACKGROUND_START = re.compile(
+    rf'(?:Created At: {HOST_TIME}\n)?(?:Tool is running as a background task with task id: |'
+    rf'Background task is running: ){BACKGROUND_ID}(?:\n|$)')
+COMPACT_RESULT = re.compile(rf'Host system notice: task {BACKGROUND_ID} finished with exit code (?P<code>-?\d+)\.')
+SYSTEM_PREFIX = ('The following is a <SYSTEM_MESSAGE> not actually sent by the user. '
+                 'It is provided by the system as important information to pay attention to.\n\n<SYSTEM_MESSAGE>\n')
+SYSTEM_END = '\n</SYSTEM_MESSAGE>'
+BACKGROUND_RESULT = re.compile(rf'Task id "{BACKGROUND_ID}" (?P<state>finished|failed|was canceled) with result:\n')
+RESULT_CODE = re.compile(rf'(?:Created At: {HOST_TIME}\n)?(?:Completed At: {HOST_TIME}\n)?'
+                         r'(?:The command|Command) exited with code (?P<code>-?\d+)\.(?:\n|$)')
 
 
 def transcript_path(home, provider, cid):
@@ -171,6 +183,52 @@ def restore_visible_rows(path, rows):
     return [restored.get(row['step_index'], row) for row in rows]
 
 
+def background_receipt(content):
+    """Read the host's result header. Command output can contain arbitrary text."""
+    compact = COMPACT_RESULT.fullmatch(content)
+    if compact:
+        return compact['task'], compact['code'] == '0'
+    if not content.startswith(SYSTEM_PREFIX) or not content.endswith(SYSTEM_END):
+        return None
+    header = BACKGROUND_RESULT.match(content, len(SYSTEM_PREFIX))
+    if not header:
+        return None
+    code = RESULT_CODE.match(content, header.end(), len(content) - len(SYSTEM_END))
+    return header['task'], bool(header['state'] == 'finished' and code and code['code'] == '0')
+
+
+def accept_step(row, intermediate, background):
+    """Remember unfinished tools until this root turn supplies their own receipts."""
+    status, kind, source = row.get('status'), row.get('type'), row.get('source')
+    if status == 'DONE' and not (background and (kind, source) == ('SYSTEM_MESSAGE', 'SYSTEM')):
+        return True
+    if status != 'DONE':
+        if not intermediate or kind != 'GENERIC':
+            return False
+        if status == 'ERROR':
+            # An intermediate tool error may still be followed by a valid visible answer.
+            return True
+        if status != 'RUNNING' or source != 'MODEL':
+            return False
+    content = row.get('content')
+    if not isinstance(content, str) or row.get('tool_calls') or 'content' in (row.get('truncated_fields') or ()):
+        return status == 'DONE'  # This notice provides no completion evidence.
+    content = content.replace('\r\n', '\n')
+    if status == 'RUNNING':
+        start = BACKGROUND_START.match(content)
+        if not start or start['step'] != str(row['step_index']):
+            return False
+        background[start['task']] = False
+    else:
+        receipt = background_receipt(content.rstrip('\n'))
+        if receipt and receipt[0] in background:
+            task, succeeded = receipt
+            if not succeeded:
+                return False
+            background[task] = True
+    return True
+
+
 def indexed_pair(data, first, count, full_path=None):
     """Require a contiguous run ending in the host index's exact final step."""
     if type(first) is not int or type(count) is not int or not 0 <= first < count or not data.endswith(b'\n'):
@@ -178,6 +236,7 @@ def indexed_pair(data, first, count, full_path=None):
     user = None
     expected = first
     users = 0
+    background = {}
     for line in data.splitlines(keepends=True):
         try:
             row = json.loads(line)
@@ -190,11 +249,7 @@ def indexed_pair(data, first, count, full_path=None):
         users += row.get('type') == 'USER_INPUT'
         if row['step_index'] < first and user is None:
             continue
-        # A failed tool call can be followed by a normal, completed user-visible answer.
-        # Its error payload never supplies either half of the shared conversation.
-        failed_tool_step = (first < expected < count - 1 and row.get('type') == 'GENERIC'
-                            and row.get('status') == 'ERROR')
-        if row['step_index'] != expected or (row.get('status') != 'DONE' and not failed_tool_step):
+        if row['step_index'] != expected or not accept_step(row, first < expected < count - 1, background):
             return None
         if expected == first:
             if (row.get('type'), row.get('source')) != ('USER_INPUT', 'USER_EXPLICIT'):
@@ -203,7 +258,8 @@ def indexed_pair(data, first, count, full_path=None):
         if expected > first and row.get('type') == 'USER_INPUT':
             return None
         expected += 1
-    if (expected != count or user is None or (row.get('type'), row.get('source')) != ('PLANNER_RESPONSE','MODEL')
+    if (expected != count or user is None or not all(background.values())
+            or (row.get('type'), row.get('source')) != ('PLANNER_RESPONSE','MODEL')
             or row.get('tool_calls')):
         return None
     visible = restore_visible_rows(full_path, (user, row))

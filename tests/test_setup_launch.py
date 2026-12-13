@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from taskcarry import setup
 from taskcarry.api import invoke
+from taskcarry.role_connection import launch
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -83,6 +84,28 @@ class SetupLaunchTests(unittest.TestCase):
                 runtime = replies[3]["result"]["structuredContent"]["result"]["runtime"]
                 self.assertEqual(Path(runtime["loaded_runtime"]["module_root"]), REPOSITORY / "taskcarry")
                 self.assertTrue(runtime["managed_runtime_matches_disk"])
+                live = replies[3]["result"]["structuredContent"]["result"]["entry_diagnostics"]
+                self.assertEqual(Path(live["current_entry"]), REPOSITORY / "taskcarry" / "__main__.py")
+                self.assertEqual(live["current_entry"], live["planned_mcp_entry"])
+                self.assertEqual(live["version"], runtime["loaded_runtime"]["version"])
+
+    def test_preview_reports_git_from_current_path_without_writing(self):
+        from taskcarry import __version__
+        before = self.snapshot()
+        isolated = self.root / "programs"
+        isolated.mkdir()
+        git = isolated / ("git.exe" if os.name == "nt" else "git")
+        with patch.dict(os.environ, {"PATH": str(isolated)}):
+            missing = setup.configure(self.project)["entry_diagnostics"]
+            self.assertEqual((missing["git_source"], missing["git_executable"]), ("unavailable", None))
+            git.write_bytes(b"synthetic path lookup only")
+            git.chmod(0o755)
+            current = setup.configure(self.project)["entry_diagnostics"]
+            self.assertEqual(current["version"], __version__)
+            self.assertEqual(Path(current["interpreter"]), Path(sys.executable).resolve())
+            self.assertEqual(Path(current["planned_mcp_entry"]), REPOSITORY / "taskcarry" / "__main__.py")
+            self.assertEqual((current["git_source"], Path(current["git_executable"])), ("path", git))
+        self.assertEqual(self.snapshot(), before)
 
     def test_missing_selected_package_fails_without_falling_back_to_checkout(self):
         selected = self.root / "selected-package"
@@ -99,6 +122,57 @@ class SetupLaunchTests(unittest.TestCase):
         self.assertIn("Selected TaskCarry package is unavailable", process.stderr)
         self.assertEqual(process.stdout, "")
         self.assertFalse((self.project / ".taskcarry/state.sqlite3").exists())
+
+    def test_embedded_runtime_uses_its_pinned_portable_entry_for_role_and_control(self):
+        runtime = self.root / "Synthetic Windows ZIP" / "runtime"
+        packages = runtime / "site-packages"
+        package = packages / "taskcarry"
+        package.mkdir(parents=True)
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "__main__.py").write_text("print('[]')\n", encoding="utf-8")
+        entry = packages / "taskcarry_portable.py"
+        entry.write_text("import json, sys\nprint(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
+        embedded = runtime / "python" / "python.exe"
+        bundled_git = runtime / "git" / "cmd" / "git.exe"
+        with (patch.object(setup, "__file__", str(package / "setup.py")),
+              patch.object(sys, "executable", str(embedded.with_name("pythonw.exe"))),
+              patch.object(setup.shutil, "which", return_value=str(bundled_git))):
+            diagnostic = setup.entry_diagnostics()
+            self.assertEqual(diagnostic["git_source"], "bundled")
+            self.assertEqual(Path(diagnostic["planned_mcp_entry"]), entry)
+        with (patch.object(setup, "__file__", str(package / "setup.py")),
+              patch.object(sys, "executable", str(embedded))):
+            control_args = setup.mcp_launch_args(self.project)
+            member = launch(self.project, "author", "worker", "synthetic-project")
+
+        self.assertEqual(member["command"], str(embedded))
+        for args, route in ((control_args, []), (member["args"], [
+                "--binding", "author", "--role", "worker", "--project-id", "synthetic-project"])):
+            with self.subTest(route=route):
+                proc = self.process({"command": sys.executable, "args": args}, self.project, [])
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(json.loads(proc.stdout), ["--project", str(self.project), *route, "mcp"])
+
+        entry.rename(entry.with_suffix(".absent"))
+        (self.project / entry.name).write_text("print('unselected entry')\n", encoding="utf-8")
+        proc = self.process({"command": sys.executable, "args": control_args}, self.project, [],
+                            dict(os.environ, PYTHONPATH=str(self.project)))
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn(entry.name, proc.stderr)
+        self.assertEqual(proc.stdout, "")
+
+    def test_regular_installation_ignores_an_unrelated_portable_module(self):
+        packages = self.root / "ordinary" / "Lib" / "site-packages"
+        package = packages / "taskcarry"
+        package.mkdir(parents=True)
+        (package / "__init__.py").write_text("", encoding="utf-8")
+        (package / "__main__.py").write_text("print('regular installation')\n", encoding="utf-8")
+        (packages / "taskcarry_portable.py").write_text("raise RuntimeError('wrong entry')\n", encoding="utf-8")
+        with patch.object(setup, "__file__", str(package / "setup.py")):
+            args = setup.mcp_launch_args(self.project)
+        proc = self.process({"command": sys.executable, "args": args}, self.project, [])
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual(proc.stdout.strip(), "regular installation")
 
     def test_legacy_fragment_upgrade_preserves_identity_user_config_and_replay(self):
         previous = self.legacy_install()

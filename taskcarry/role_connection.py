@@ -9,7 +9,7 @@ from pathlib import Path
 from .core import _id, read_file_bytes
 from .exchange_packets import require, sha
 from .member_routing import member_load_step, member_server, read_configuration, read_route, route_path, workspace_rule
-from .setup import mcp_launch_args, safe_target, atomic_write, validate_server_name, skill_files, codex_trust_step
+from .setup import mcp_launch_args, safe_target, atomic_write, validate_server_name, skill_files, codex_trust_step, entry_diagnostics
 from .worker_channel import Caller, WorkerChannel, allowed_tools, packed, fingerprint
 
 
@@ -170,7 +170,8 @@ class RoleConnection:
         result.update(server=server_name, project_id=self.channel.project_id,
                       project_name=self.store.get('config', 'project')['name'], role=role,
                       display_name=member.binding.get('display_name') or binding_id, binding_id=binding_id,
-                      task_id=assignment['task_id'], workspace=str(root), client=client)
+                      task_id=assignment['task_id'], workspace=str(root), client=client,
+                      entry_diagnostics=entry_diagnostics())
         if preserved_skills:
             result['preserved_skills'] = preserved_skills
         return result

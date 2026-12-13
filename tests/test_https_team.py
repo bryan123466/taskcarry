@@ -24,6 +24,7 @@ class TeamAccessTest(unittest.TestCase):
     def test_team_peer_reads_current_material_and_returns_own_text(self):
         from fixture import execute, make_fixture
         from taskcarry.api import invoke
+        from taskcarry.conversation_capture import Capture
         from taskcarry.core import Core
         from taskcarry.worker_channel import Caller
         from taskcarry.member_join import join_workspace
@@ -107,7 +108,7 @@ class TeamAccessTest(unittest.TestCase):
                 initialized = rpc("initialize",params).json()["result"]
                 self.assertEqual(initialized["protocolVersion"], "2025-11-25")
                 self.assertIn("current_workbench", initialized["instructions"])
-                tools = {t["name"] for t in rpc("tools/list",{}).json()["result"]["tools"]}
+                tools = {t["name"]: t for t in rpc("tools/list",{}).json()["result"]["tools"]}
                 self.assertNotIn("taskcarry_worker_disposition",tools)
                 assignment = tool("taskcarry_assignment")
                 self.assertEqual(assignment["current_workbench"],other.reference())
@@ -117,6 +118,32 @@ class TeamAccessTest(unittest.TestCase):
                 self.assertEqual((teammate["state"], teammate["total"]), ("matched", 1))
                 sharing = tool("taskcarry_turn_read", owner=teammate["items"][0]["binding_id"])
                 self.assertEqual((sharing["enabled_chats"], sharing["items"], sharing["raw_turns_loaded"]), (0, [], 0))
+                guidance = sharing["if_turn_missing"]
+                self.assertIn(guidance, tools["taskcarry_turn_read"]["description"])
+                missing = rpc("tools/call", {"name": "taskcarry_turn_read",
+                              "arguments": {"conversation_id": "missing-example-chat"}}).json()["result"]
+                self.assertTrue(missing["isError"])
+                self.assertEqual(missing["structuredContent"]["error"]["details"]["if_turn_missing"], guidance)
+                self.assertIn(guidance, missing["content"][0]["text"])
+                self.assertNotIn("missing-example-chat", json.dumps(missing))
+                capture = Capture(source.control, Path(tmp))
+                cid = "studio-example-chat"
+                session = capture.new_session(cid, "codex", "studio", "prepare-guide", "studio")
+                session.update(state="active", generation=1)
+                turn = {"turn_id": "caption", "user": "Which cloth?", "assistant": "Blue.", "omissions": False}
+                with capture.store.transaction():
+                    capture.save_turn(session, None, turn)
+                    capture.store.put("capture_sessions", cid, session)
+                capture.change(cid, "close", 1)
+                index = tool("taskcarry_turn_read", conversation_id=cid)
+                self.assertEqual((index["sharing"], index["if_turn_missing"]), ("off", guidance))
+                exact = tool("taskcarry_turn_read", conversation_id=cid, turn_id="caption", revision=1)
+                self.assertEqual(json.loads(exact["text"]), turn)
+                self.assertEqual(hashlib.sha256(exact["text"].encode()).hexdigest(), exact["sha256"])
+                self.assertEqual(exact["if_turn_missing"], guidance)
+                stale = rpc("tools/call", {"name": "taskcarry_turn_read", "arguments": {
+                    "conversation_id": cid, "turn_id": "caption", "revision": 2}}).json()["result"]
+                self.assertEqual(stale["structuredContent"], missing["structuredContent"])
                 self.assertEqual(tool("taskcarry_team_directory",section="project_map")["items"][0]["role"], "Studio")
                 base = {"contract_version": 1, "project_id": source.project_id, "revision": 1,
                         "owner_binding_id": "studio", "task_id": "prepare-guide", "workspace_id": "studio",
